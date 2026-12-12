@@ -1,3 +1,6 @@
+import { readLink, applyLink, linkTargets } from '../utils/mapLinks';
+import { baseline, catalogueKey, markers, readCatalogue, type Catalogue } from '../data/gameplay';
+import { initial, matches, visible, validJournal, type Companion } from '../companion';
 /**
  * [INPUT]: 依赖 ../types/map 的全站类型、../utils/coords 的 Hash 编解码与边界常量、../data/categories 的 9+1 实机分类、../data/landmarksLoader 的异步加载与检索函数及 ../i18n 的浏览器/URL 语言检测与消息词库
  * [OUTPUT]: 导出 useMapState Hook、importUserStateJson、INITIAL_VIEWPORT、STORAGE_KEY 及 MapViewport、ImportResult 等状态接口
@@ -114,8 +117,8 @@ function sanitizeCustomPin(raw: unknown): CustomPin | null {
     note: noteRaw,
     color: colorRaw,
     coords: {
-      gx: Math.round(coords.gx),
-      gy: Math.round(coords.gy),
+      gx: coords.gx,
+      gy: coords.gy,
     },
     createdAt: createdAtRaw,
   };
@@ -177,6 +180,7 @@ function sanitizePersistedState(raw: unknown): PersistedUserState | null {
 
   return {
     version: 3,
+    ...(validJournal(obj.journal) ? { journal: obj.journal } : {}),
     collectedIds,
     customPins,
     viewMode,
@@ -202,6 +206,7 @@ export function importUserStateJson(
     // backup from a malformed one. Keep migration of browser storage permissive.
     const { collectedIds, customPins } = obj;
     if (
+      (obj.journal !== undefined && !validJournal(obj.journal)) ||
       (!Array.isArray(collectedIds) && !Array.isArray(customPins)) ||
       (collectedIds !== undefined &&
         (!Array.isArray(collectedIds) ||
@@ -342,6 +347,7 @@ function getInitialSidebarOpen(): boolean {
 }
 
 export function useMapState() {
+  const [link] = useState(() => readLink(typeof window === "undefined" ? "" : window.location.search));
   const initialHash = useMemo(() => {
     if (typeof window === 'undefined') return {};
     return decodeMapHash(window.location.hash);
@@ -351,13 +357,26 @@ export function useMapState() {
 
   const initialViewport = useMemo<MapViewport>(() => {
     return {
-      gx: initialHash.gx ?? INITIAL_VIEWPORT.gx,
-      gy: initialHash.gy ?? INITIAL_VIEWPORT.gy,
-      z: initialHash.z ?? INITIAL_VIEWPORT.z,
+      gx: link.center?.gx ?? initialHash.gx ?? INITIAL_VIEWPORT.gx,
+      gy: link.center?.gy ?? initialHash.gy ?? INITIAL_VIEWPORT.gy,
+      z: link.zoom ?? initialHash.z ?? INITIAL_VIEWPORT.z,
     };
-  }, [initialHash]);
+  }, [initialHash, link]);
 
-  const [dataset, setDataset] = useState<LandmarksDataset | null>(null);
+  const [original, setDataset] = useState<LandmarksDataset | null>(null);
+  const [catalogue, setCatalogue] = useState(readCatalogue);
+  const entries = useMemo(() => new Map(catalogue.entries.map(e => [e.id, e])), [catalogue]);
+  const replace = (next: Catalogue) => {
+    if (JSON.stringify(next) === JSON.stringify(baseline)) localStorage.removeItem(catalogueKey);
+    else localStorage.setItem(catalogueKey, JSON.stringify(next));
+    setCatalogue(next);
+    setSelectedPoiId(null);
+  };
+  const dataset = useMemo(() => {
+    if (!original) return null;
+    const landmarks = [...markers(catalogue), ...original.landmarks];
+    return { ...original, landmarks, meta: { ...original.meta, totalCount: landmarks.length } };
+  }, [catalogue, original]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState<number>(0);
@@ -393,20 +412,44 @@ export function useMapState() {
     editState((latest) => ({ ...latest, customTileUrl: next }));
   }, [editState]);
 
-  // 默认仅勾选 GTA VI 实机 9 大核心分类，world_buildings 默认关闭
-  const [activeCategories, setActiveCategories] = useState<Set<LandmarkCategory>>(
-    () => new Set<LandmarkCategory>(CORE_GAME_CATEGORIES),
-  );
-  const [onlyEnterable, setOnlyEnterable] = useState<boolean>(false);
-  const [hideCollected, setHideCollected] = useState<boolean>(false);
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const saved = persisted.journal ?? initial;
+  const [session, setSession] = useState(() => link.active ? applyLink(saved, link) : null);
+  const journal = useMemo(() => session ? { ...saved, layers: session.layers, muted: session.muted,
+    enterable: session.enterable, chapter: link.chapter ?? saved.chapter, view: session.view } : saved,
+    [session, saved, link]);
 
-  const [selectedPoiId, setSelectedPoiId] = useState<string | null>(initialHash.poi ?? null);
+  const update = useCallback((patch: Partial<Companion>) => {
+    const { layers, muted, view, enterable, ...personal } = patch;
+    if (link.active) {
+      setSession(prev => prev && ({ ...prev, layers: layers ?? prev.layers, muted: muted ?? prev.muted,
+        view: view ?? prev.view, enterable: enterable ?? prev.enterable }));
+      if (link.chapter) delete personal.chapter;
+      if (!Object.keys(personal).length) return;
+    }
+    editState(latest => ({ ...latest, journal: { ...(latest.journal ?? initial), ...(link.active ? personal : patch) } }));
+  }, [editState, link]);
+  const activeCategories = useMemo(() => new Set(journal.layers), [journal.layers]);
+  const setActiveCategories = useCallback((action: React.SetStateAction<Set<LandmarkCategory>>) => {
+    if (link.active) {
+      setSession(prev => prev && ({ ...prev, layers: [...(typeof action === 'function' ? action(new Set(prev.layers)) : action)] }));
+      return;
+    }
+    editState(latest => {
+      const current = latest.journal ?? initial;
+      const layers = typeof action === 'function' ? action(new Set(current.layers)) : action;
+      return { ...latest, journal: { ...current, layers: [...layers] } };
+    });
+  }, [editState, link]);
+  const onlyEnterable = journal.enterable;
+  const setOnlyEnterable = (enterable: boolean) => update({ enterable });
+  const [searchQuery, setSearchQuery] = useState<string>(link.query);
+
+  const [selectedPoiId, setSelectedPoiId] = useState<string | null>(link.active ? null : initialHash.poi ?? null);
   const collectedIds = useMemo(() => new Set(persisted.collectedIds), [persisted.collectedIds]);
 
   const [toolMode, setToolMode] = useState<ToolMode>('browse');
   const [measurePoints, setMeasurePoints] = useState<GameCoord[]>([]);
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(getInitialSidebarOpen);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => !link.active && getInitialSidebarOpen());
 
   const [viewport, setViewport] = useState<MapViewport>(initialViewport);
   const hashTimerRef = useRef<number | null>(null);
@@ -487,9 +530,9 @@ export function useMapState() {
   }, [dataset]);
 
   const selectedLandmark = useMemo(() => {
-    if (!selectedPoiId) return null;
+    if (!selectedPoiId || !matches(journal, selectedPoiId, collectedIds, entries)) return null;
     return landmarkById.get(selectedPoiId) ?? null;
-  }, [landmarkById, selectedPoiId]);
+  }, [landmarkById, selectedPoiId, journal, collectedIds, entries]);
 
   /** 不含分类开关的基准筛选集合，供 9+1 分类计数与近距展开使用 */
   const baseFilteredLandmarks = useMemo(() => {
@@ -500,11 +543,22 @@ export function useMapState() {
       : dataset.landmarks;
 
     return candidates.filter((item) => {
-      if (onlyEnterable && !item.isEnterable) return false;
-      if (hideCollected && collectedIds.has(item.id)) return false;
-      return true;
+      if (link.active) {
+        const kind = entries.get(item.id)?.kind ?? item.category;
+        if (link.disable.includes(kind)) return false;
+        if (link.only && link.targets.length && !link.targets.some(t => t.id === item.id)) return false;
+        if (link.only && !link.targets.length && link.enable.length && !link.enable.includes(kind)) return false;
+      }
+      if (journal.view !== 'All locations' && onlyEnterable && !item.isEnterable) return false;
+      return matches(journal, item.id, collectedIds, entries);
     });
-  }, [dataset, searchQuery, onlyEnterable, hideCollected, collectedIds]);
+  }, [dataset, searchQuery, onlyEnterable, journal, collectedIds, entries, link]);
+
+  useEffect(() => {
+    if (selectedPoiId && !matches(journal, selectedPoiId, collectedIds, entries)) {
+      setSelectedPoiId(null);
+    }
+  }, [journal, collectedIds, selectedPoiId, entries]);
 
   const categoryCounts = useMemo(() => {
     const counts = createEmptyCategoryCounts();
@@ -514,9 +568,10 @@ export function useMapState() {
     return counts;
   }, [baseFilteredLandmarks]);
 
+  const points = useMemo(() => linkTargets(link, baseFilteredLandmarks), [link, baseFilteredLandmarks]);
   const filteredLandmarks = useMemo(() => {
-    return baseFilteredLandmarks.filter((item) => activeCategories.has(item.category));
-  }, [baseFilteredLandmarks, activeCategories]);
+    return baseFilteredLandmarks.filter((item) => !points.some(p => p.id === item.id) && visible(journal, item, !!searchQuery.trim(), entries.get(item.id)));
+  }, [baseFilteredLandmarks, journal, searchQuery, entries, points]);
 
   const progressStats = useMemo(() => {
     const totalCount = dataset?.meta.totalCount ?? 0;
@@ -575,7 +630,7 @@ export function useMapState() {
       }
       return next;
     });
-  }, []);
+  }, [setActiveCategories]);
 
   const ensureCategoryEnabled = useCallback((category: LandmarkCategory) => {
     setActiveCategories((prev) => {
@@ -584,7 +639,7 @@ export function useMapState() {
       next.add(category);
       return next;
     });
-  }, []);
+  }, [setActiveCategories]);
 
   const onToggleWorldBuildings = useCallback(() => {
     setActiveCategories((prev) => {
@@ -596,7 +651,7 @@ export function useMapState() {
       }
       return next;
     });
-  }, []);
+  }, [setActiveCategories]);
 
   const selectCoreCategories = useCallback(() => {
     setActiveCategories((prev) => {
@@ -606,11 +661,11 @@ export function useMapState() {
       }
       return next;
     });
-  }, []);
+  }, [setActiveCategories]);
 
   const clearAllCategories = useCallback(() => {
     setActiveCategories(new Set());
-  }, []);
+  }, [setActiveCategories]);
 
   const toggleCollected = useCallback((landmarkId: string) => {
     const collect = !collectedIds.has(landmarkId);
@@ -634,9 +689,9 @@ export function useMapState() {
   }, [overlays.showMetricGrid, updateOverlay]);
 
   const addCustomPin = useCallback(
-    (input: { title: string; note: string; color: string; coords: GameCoord }): CustomPin => {
-      const gx = Math.round(input.coords.gx);
-      const gy = Math.round(input.coords.gy);
+    (input: { title: string; note: string; color: string; coords: GameCoord }, requireSave = false): boolean => {
+      const gx = input.coords.gx;
+      const gy = input.coords.gy;
       const pin: CustomPin = {
         id: `pin-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
         title:
@@ -647,10 +702,10 @@ export function useMapState() {
         coords: { gx, gy },
         createdAt: Date.now(),
       };
-      editState((latest) => ({ ...latest, customPins: [pin, ...latest.customPins].slice(0, 500) }));
-      return pin;
+      if (requireSave && getLatest().state.customPins.length >= 500) return false;
+      return editState((latest) => ({ ...latest, customPins: [pin, ...latest.customPins].slice(0, 500) }), requireSave);
     },
-    [locale, editState],
+    [locale, editState, getLatest],
   );
 
   const removeCustomPin = useCallback((pinId: string) => {
@@ -710,7 +765,7 @@ export function useMapState() {
       }
       const valid = parsed.state;
       const saved = editState(
-        (latest) => ({ ...valid, locale: valid.locale ?? latest.locale }),
+        (latest) => ({ ...valid, journal: valid.journal ?? latest.journal, locale: valid.locale ?? latest.locale }),
         true,
       );
       if (!saved) {
@@ -724,7 +779,7 @@ export function useMapState() {
         locale: parsed.locale,
       };
     },
-    [locale, editState],
+    [locale, editState, getLatest],
   );
 
   const buildShareUrl = useCallback(
@@ -756,7 +811,7 @@ export function useMapState() {
   );
 
   return {
-    dataset,
+    dataset, link, points,
     loading,
     error,
     retryLoad,
@@ -781,8 +836,7 @@ export function useMapState() {
     onToggleWorldBuildings,
     onlyEnterable,
     setOnlyEnterable,
-    hideCollected,
-    setHideCollected,
+    guide: { linkedChapter: link.chapter, journal, update, entries, replace, done: collectedIds, toggle: toggleCollected },
     searchQuery,
     setSearchQuery,
     selectedPoiId,

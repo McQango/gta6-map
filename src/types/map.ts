@@ -159,6 +159,7 @@ export interface CustomPin {
 /** 持久化到本地浏览器的用户探索进度 */
 export interface PersistedUserState {
   version: 3;
+  journal?: import('../companion').Companion;
   collectedIds: string[];
   customPins: CustomPin[];
   viewMode: TileViewMode;

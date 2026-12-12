@@ -20,6 +20,7 @@ import { useMapState } from './hooks/useMapState';
 import { getMessages, I18nProvider } from './i18n';
 import type { GameCoord, RealLandmark } from './types/map';
 
+const NO_PINS: never[] = [];
 const MOBILE_VIEWPORT = '(max-width: 1023.98px)';
 
 function subscribeToViewport(callback: () => void) {
@@ -34,6 +35,7 @@ function isMobileViewport() {
 
 export function App() {
   const state = useMapState();
+  const [exporting, setExporting] = useState(() => ['view', 'crop', 'full'].includes(new URLSearchParams(window.location.search).get('preview') ?? ''));
   const { locale, setLocale } = state;
   const msg = getMessages(locale);
   const isMobile = useSyncExternalStore(subscribeToViewport, isMobileViewport, () => false);
@@ -144,7 +146,14 @@ export function App() {
       <main className="relative h-[100dvh] w-[100vw] overflow-hidden select-none">
         <div className="contents" inert={mobileSidebarOpen}>
           {/* 全屏 Leaflet 实景瓦片画布 */}
+          {state.link.active && <a className="hud-panel link-exit" href={window.location.pathname + state.link.exit}>
+            Exit link view ×
+          </a>}
           <MapCanvas
+            exporting={exporting}
+            closeSnapshot={() => setExporting(false)}
+            link={state.link}
+            points={state.points}
             ref={mapRef}
             dataset={state.dataset}
             filteredLandmarks={state.filteredLandmarks}
@@ -152,9 +161,9 @@ export function App() {
             viewMode={state.viewMode}
             customTileUrl={state.customTileUrl}
             overlays={state.overlays}
-            selectedPoiId={state.selectedPoiId}
+            selectedPoiId={state.selectedLandmark?.id ?? null}
             collectedIds={state.collectedIds}
-            customPins={state.customPins}
+            customPins={state.link.only ? NO_PINS : state.customPins}
             toolMode={state.toolMode}
             measurePoints={state.measurePoints}
             onViewportChange={state.setViewport}
@@ -221,6 +230,7 @@ export function App() {
 
         {/* 左侧 GTA VI 地图图例 / 区域下钻 / 路标档案栏 */}
         <Sidebar
+          onSelectLandmarkById={state.setSelectedPoiId}
           open={state.sidebarOpen}
           mobileModal={mobileSidebarOpen}
           returnFocusRef={sidebarReturnFocusRef}
@@ -236,8 +246,7 @@ export function App() {
           focusSearchNonce={focusSearchNonce}
           onlyEnterable={state.onlyEnterable}
           onOnlyEnterableChange={state.setOnlyEnterable}
-          hideCollected={state.hideCollected}
-          onHideCollectedChange={state.setHideCollected}
+          {...state.guide}
           showWorldBuildings={state.showWorldBuildings}
           onToggleWorldBuildings={state.onToggleWorldBuildings}
           activeCategories={state.activeCategories}
@@ -259,6 +268,7 @@ export function App() {
         <div className="contents" inert={mobileSidebarOpen}>
           {/* 右上角单行视图模式切换与图层控制栏 */}
           <MapControlsBar
+            onSnapshot={() => setExporting(true)}
             viewMode={state.viewMode}
             onViewModeChange={state.setViewMode}
             customTileUrl={state.customTileUrl}
@@ -272,7 +282,8 @@ export function App() {
           {/* 右侧 / 底部地点情报抽屉 */}
           <PoiDetailDrawer
             landmark={state.selectedLandmark}
-            allLandmarks={state.dataset?.landmarks ?? []}
+            {...state.guide}
+            allLandmarks={state.baseFilteredLandmarks}
             isCollected={
               state.selectedLandmark ? state.collectedIds.has(state.selectedLandmark.id) : false
             }

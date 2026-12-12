@@ -1,3 +1,5 @@
+import { FieldNotes } from './FieldGuide';
+import type { GuideProps } from '../companion';
 /**
  * [INPUT]: 依赖 react、lucide-react、../types/map、../utils/coords、../data/categories、../data/landmarksLoader、../i18n 与 ./gtaBlipIcons
  * [OUTPUT]: 导出 PoiDetailDrawer 组件，以无胶囊墙的双语 GTA VI 地点情报卡展示键值属性、探索切换、Z6 微距、佛罗里达原型对照与附近 3 处真实地标
@@ -29,7 +31,7 @@ import type { GameCoord, RealLandmark } from '../types/map';
 import { formatMeters } from '../utils/coords';
 import { BlipSvgIcon } from './gtaBlipIcons';
 
-interface PoiDetailDrawerProps {
+interface PoiDetailDrawerProps extends GuideProps {
   landmark: RealLandmark | null;
   allLandmarks: RealLandmark[];
   isCollected: boolean;
@@ -65,6 +67,7 @@ function buildSafeOsmUrl(
 }
 
 export function PoiDetailDrawer({
+  journal, update, entries, replace, done, toggle,
   landmark,
   allLandmarks,
   isCollected,
@@ -176,8 +179,9 @@ export function PoiDetailDrawer({
 
       {/* 滚动情报正文 */}
       <div className="hud-scroll flex-1 space-y-4 overflow-y-auto px-4 py-3.5">
+        <FieldNotes key={landmark.id} id={landmark.id} {...{journal, update, entries, replace, done, toggle}} />
         {/* 键值情报行（无装饰胶囊墙，纯文字分隔） */}
-        <dl className="divide-y divide-white/[0.08] text-[13px]">
+        {!entries.has(landmark.id) && <dl className="divide-y divide-white/[0.08] text-[13px]">
           <div className="flex items-baseline justify-between gap-4 py-2 first:pt-0">
             <dt className="shrink-0 text-[var(--text-muted)]">{t.footer.region}</dt>
             <dd className="min-w-0 truncate text-right font-medium text-[var(--text-primary)]">
@@ -214,7 +218,7 @@ export function PoiDetailDrawer({
               </dd>
             </div>
           )}
-        </dl>
+        </dl>}
 
         {/* 操作区：1 个主按钮 + 2 个次级操作 */}
         <div className="space-y-2 border-t border-white/10 pt-3.5">
