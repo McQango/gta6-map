@@ -1,3 +1,4 @@
+import type { Manager } from '../playthroughs';
 import { FieldGuide } from './FieldGuide';
 import type { GuideProps } from '../companion';
 /**
@@ -41,6 +42,7 @@ import { AreasTabPanel, PinsTabPanel } from './SidebarTabs';
 type SidebarTab = 'legend' | 'areas' | 'pins';
 
 interface SidebarProps extends GuideProps {
+  manager: Manager;
   open: boolean;
   mobileModal: boolean;
   returnFocusRef: RefObject<HTMLElement | null>;
@@ -136,7 +138,7 @@ export function Sidebar({
   focusSearchNonce = 0,
   onlyEnterable,
   onOnlyEnterableChange,
-  linkedChapter, journal, update, entries, replace, done, toggle,
+  manager, linkedChapter, journal, update, entries, replace, done, toggle,
   showWorldBuildings,
   onToggleWorldBuildings,
   activeCategories,
@@ -440,7 +442,7 @@ export function Sidebar({
                 )}
               </div>
 
-              <FieldGuide {...{linkedChapter, journal, update, entries, replace, done, toggle}} count={filteredLandmarks.length} query={searchQuery} center={viewport}
+              <FieldGuide manager={manager} {...{linkedChapter, journal, update, entries, replace, done, toggle}} count={filteredLandmarks.length} query={searchQuery} center={viewport}
                 locate={(id, coord) => { onSelectLandmarkById(id); onFlyToCoord(coord, 5.5); closeOnMobile(); }} />
               <details className="guide">
                 <summary>{locale === 'zh' ? '可选地图图层' : 'Optional map layers'} · {activeCategories.size}</summary>

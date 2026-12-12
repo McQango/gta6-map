@@ -150,6 +150,7 @@ export function App() {
             Exit link view ×
           </a>}
           <MapCanvas
+            key={state.manager.library.id}
             exporting={exporting}
             closeSnapshot={() => setExporting(false)}
             link={state.link}
@@ -230,6 +231,7 @@ export function App() {
 
         {/* 左侧 GTA VI 地图图例 / 区域下钻 / 路标档案栏 */}
         <Sidebar
+          manager={state.manager}
           onSelectLandmarkById={state.setSelectedPoiId}
           open={state.sidebarOpen}
           mobileModal={mobileSidebarOpen}

@@ -14,6 +14,7 @@ export const views = [
 ];
 export const stages = ['Unknown', 'Available now', 'Available later'];
 export type Activity = {
+  owned?: boolean;
   topic: string;
   stage: string;
   chapter: number;
@@ -30,6 +31,7 @@ export const blank: Activity = {
   notes: '',
 };
 export interface Companion {
+  spoilers?: 'standard' | 'strict' | 'off';
   chapter: number;
   percent: number;
   mission: string;
@@ -64,6 +66,7 @@ export function validJournal(raw: unknown): raw is Companion {
   if (!raw || typeof raw !== 'object') return false;
   const p = raw as Companion;
   return (
+    (!p.spoilers || ['standard', 'strict', 'off'].includes(p.spoilers)) &&
     count(p.chapter) &&
     p.chapter > 0 &&
     Number.isFinite(p.percent) &&
@@ -92,6 +95,7 @@ export function validJournal(raw: unknown): raw is Companion {
         stages.includes(a.stage) &&
         count(a.chapter) &&
         flag(a.discovered) &&
+        (a.owned === undefined || flag(a.owned)) &&
         flag(a.missable) &&
         line(a.notes),
     )
@@ -132,6 +136,12 @@ export function matches(p: Companion, id: string, done: Set<string>, entries: Ma
   const a = p.records[id],
     e = entries.get(id);
   const state = availability(p, done, entries, id);
+  if (
+    p.spoilers === 'strict' &&
+    (state === 'Later' ||
+      (state === 'Unknown' && (e?.kind === 'story' || a?.topic === 'Story missions')))
+  )
+    return false;
   switch (p.view) {
     case 'All locations':
       return true;
@@ -140,7 +150,8 @@ export function matches(p: Companion, id: string, done: Set<string>, entries: Ma
     case 'Available later':
       return state === 'Later' && !done.has(id);
   }
-  if (done.has(id) || state === 'Later') return false;
+  if (done.has(id) || (state === 'Later' && !(p.spoilers === 'off' && p.view === 'In progress')))
+    return false;
   switch (p.view) {
     case 'Available now':
       return state === 'Now';

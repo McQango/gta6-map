@@ -1,3 +1,4 @@
+import { original as firstRun, transition, personal, type Change, type Library } from '../playthroughs';
 import { readLink, applyLink, linkTargets } from '../utils/mapLinks';
 import { baseline, catalogueKey, markers, readCatalogue, type Catalogue } from '../data/gameplay';
 import { initial, matches, visible, validJournal, type Companion } from '../companion';
@@ -258,7 +259,19 @@ export function readStoredState(
       const raw = storage.getItem(key);
       if (!raw) continue;
       try {
-        const state = sanitizePersistedState(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        const state = sanitizePersistedState(parsed);
+        // Only local storage may carry a library. File imports are always single runs.
+        if (state && parsed.library) {
+          const library: Library = parsed.library;
+          if (typeof library.id !== 'string' || typeof library.name !== 'string' ||
+              !Array.isArray(library.others) || !library.others.every(run =>
+                typeof run?.id === 'string' && typeof run.name === 'string' &&
+                typeof run.archived === 'boolean' && run.data?.version === 3 &&
+                Array.isArray(run.data.collectedIds) && Array.isArray(run.data.customPins) &&
+                (!run.data.journal || validJournal(run.data.journal)))) return null;
+          state.library = library;
+        }
         if (state) return state;
       } catch {
         // A damaged current record must not hide an intact legacy backup.
@@ -415,7 +428,7 @@ export function useMapState() {
   const saved = persisted.journal ?? initial;
   const [session, setSession] = useState(() => link.active ? applyLink(saved, link) : null);
   const journal = useMemo(() => session ? { ...saved, layers: session.layers, muted: session.muted,
-    enterable: session.enterable, chapter: link.chapter ?? saved.chapter, view: session.view } : saved,
+    enterable: session.enterable, chapter: saved.spoilers === 'strict' ? Math.min(link.chapter ?? saved.chapter, saved.chapter) : link.chapter ?? saved.chapter, view: session.view } : saved,
     [session, saved, link]);
 
   const update = useCallback((patch: Partial<Companion>) => {
@@ -742,8 +755,33 @@ export function useMapState() {
   /* -------------------------------------------------------------------------- */
   /* JSON 导入 / 导出与分享链接生成                                               */
   /* -------------------------------------------------------------------------- */
+  const library = persisted.library ?? firstRun;
+  const previousRun = useRef(library.id);
+  useEffect(() => {
+    if (previousRun.current === library.id) return;
+    previousRun.current = library.id;
+    setSelectedPoiId(null);
+    setSearchQuery(link.query);
+    setLinkedMode(undefined);
+    resetToolMode();
+    setSession(link.active ? applyLink(saved, link) : null);
+  }, [library.id, link, saved, resetToolMode]);
+
+  const change = useCallback((action: Change) => {
+    const ok = editState(latest => transition(latest, action, entries), true);
+    if (ok && action.type === 'reset') {
+      setSelectedPoiId(null);
+      setSearchQuery(link.query);
+      resetToolMode();
+      const next = getLatest().state.journal ?? initial;
+      setSession(link.active ? applyLink(next, link) : null);
+    }
+    return ok;
+  }, [editState, entries, link, getLatest, resetToolMode]);
+
   const exportProgressJson = useCallback(() => {
-    const { state: payload } = getLatest();
+    const { state } = getLatest();
+    const payload = { ...personal(state), journal: state.journal ?? initial, playthroughName: (state.library ?? firstRun).name };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'application/json;charset=utf-8',
     });
@@ -754,7 +792,7 @@ export function useMapState() {
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }, [getLatest]);
 
   const importProgressJson = useCallback(
@@ -764,10 +802,8 @@ export function useMapState() {
         return { ok: false, message: parsed.message, locale: parsed.locale };
       }
       const valid = parsed.state;
-      const saved = editState(
-        (latest) => ({ ...valid, journal: valid.journal ?? latest.journal, locale: valid.locale ?? latest.locale }),
-        true,
-      );
+      const name = JSON.parse(jsonText).playthroughName;
+      const saved = change({type:'import', name: typeof name === 'string' && name.trim() ? name.trim().slice(0,80) : 'Imported playthrough', data:valid});
       if (!saved) {
         return { ok: false, message: getMessages(locale).state.importSaveError, locale };
       }
@@ -779,7 +815,7 @@ export function useMapState() {
         locale: parsed.locale,
       };
     },
-    [locale, editState, getLatest],
+    [locale, change],
   );
 
   const buildShareUrl = useCallback(
@@ -836,6 +872,7 @@ export function useMapState() {
     onToggleWorldBuildings,
     onlyEnterable,
     setOnlyEnterable,
+    manager: { library, change },
     guide: { linkedChapter: link.chapter, journal, update, entries, replace, done: collectedIds, toggle: toggleCollected },
     searchQuery,
     setSearchQuery,

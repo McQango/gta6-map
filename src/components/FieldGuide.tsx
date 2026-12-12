@@ -1,3 +1,5 @@
+import { Playthroughs } from './Playthroughs';
+import type { Manager } from '../playthroughs';
 import { useState } from 'react';
 import { Car, Flag, Layers, NotebookPen, Database } from 'lucide-react';
 import { availability, blank, matches, stages, topics, views, type GuideProps } from '../companion';
@@ -202,6 +204,8 @@ function Notes({ id, ...g }: GuideProps & { id: string }) {
         />
         Discovered
       </label>
+      {vehicleKinds.includes(g.entries.get(id)?.kind ?? '') && !g.entries.get(id)?.vehicleId &&
+        <label><input type="checkbox" checked={a.owned ?? false} onChange={e=>edit({owned:e.target.checked})}/>Owned</label>}
       <textarea
         aria-label="Private notes"
         placeholder="Private notes"
@@ -336,6 +340,7 @@ function Editor({ center, entries, replace }: GuideProps & { center: GameCoord }
 }
 
 type Props = GuideProps & {
+  manager: Manager;
   count: number;
   center: GameCoord;
   query: string;
@@ -354,6 +359,15 @@ export function FieldGuide(g: Props) {
         .toLowerCase()
         .includes(g.query.toLowerCase().trim()),
   );
+  const recommended = shown
+    .filter((e) => !done.has(e.id) && availability(p, done, entries, e.id) === 'Now')
+    .sort(
+      (a, b) =>
+        Number(!!b.missable || b.kind === 'missable') -
+          Number(!!a.missable || a.kind === 'missable') ||
+        (a.throughChapter ?? Infinity) - (b.throughChapter ?? Infinity),
+    )
+    .slice(0, 3);
   function row(e: Entry) {
     return (
       <details key={e.id}>
@@ -378,7 +392,8 @@ export function FieldGuide(g: Props) {
   const other = shown.filter((e) => !vehicleKinds.includes(e.kind));
   return (
     <div className="guide">
-      <Profile {...g} />
+      <Profile key={g.manager.library.id} {...g} />
+      <Playthroughs {...g} />
       <p>Last mission · {p.mission || 'Unknown'}</p>
       <label>
         Map focus · {g.count} markers
@@ -443,6 +458,12 @@ export function FieldGuide(g: Props) {
           </section>
         ))}
       </details>
+      {!!recommended.length && (
+        <details>
+          <summary>Suggested next · {recommended.length}</summary>
+          {recommended.map(row)}
+        </details>
+      )}
       {!!other.length && (
         <details>
           <summary>Activities · {other.length}</summary>
