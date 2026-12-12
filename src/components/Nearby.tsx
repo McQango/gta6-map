@@ -8,15 +8,14 @@ import type { GameCoord } from '../types/map';
 export function Nearby({
   journal: p,
   done,
-  entries,
+  results,
   update,
   center,
   travel,
-  query,
-}: GuideProps & { center: GameCoord; travel: GameCoord[]; query: string }) {
+}: GuideProps & { center: GameCoord; travel: GameCoord[]; results: ReturnType<typeof recommend> }) {
   const c = p.context ?? {};
   const [status, set] = useState('');
-  const results = recommend(p, done, entries, query);
+
   const ordered = orderRoute(results, c.position);
   function save(patch: Partial<Context>) {
     update({ context: { ...c, ...patch } });

@@ -34,7 +34,7 @@ export const scopes = [
 ];
 export function personal(state: State) {
   const { library, ...data } = state;
-  return data;
+  return { ...data, journal: data.journal ?? initial };
 }
 function fresh(state: State): Run['data'] {
   return {

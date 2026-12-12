@@ -35,7 +35,7 @@ const ZH_SHORT_VIEW_LABELS: Record<Exclude<TileViewMode, 'custom'>, string> = {
   contrast: '对比',
 };
 
-const GITHUB_REPO_URL = 'https://github.com/NoManPlay/gta6-map';
+const GITHUB_REPO_URL = 'https://github.com/McQango/gta6-map';
 
 export function MapControlsBar({
   viewMode,

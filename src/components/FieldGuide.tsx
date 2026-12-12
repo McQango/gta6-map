@@ -1,8 +1,9 @@
-import {Nearby} from './Nearby'
-import {describe} from '../data/rules'
-import {coverage,parseRows,mergeResearch} from '../data/research'
-import {VisibilityPanel} from './VisibilityPanel'
-import {defaults,display,setFlag} from '../visibility'
+import { recommend } from '../data/recommend';
+import { Nearby } from './Nearby';
+import { describe } from '../data/rules';
+import { coverage, parseRows, mergeResearch } from '../data/research';
+import { VisibilityPanel } from './VisibilityPanel';
+import { defaults, display, setFlag } from '../visibility';
 import { Playthroughs } from './Playthroughs';
 import type { Manager } from '../playthroughs';
 import { useState } from 'react';
@@ -121,15 +122,24 @@ function Info({ entry: e, guide: g }: { entry: Entry; guide: GuideProps }) {
         {availability(g.journal, g.done, g.entries, e.id)}
       </small>
       <p>{describe(e)}</p>
-      <small>{e.accuracy??'Accuracy unknown'} · {e.verifiedAt??'Verification undated'}</small>
-      {e.conflicts?.map((c,i)=><p key={i}>Disputed · {c}</p>)}
-      {e.evidenceNotes&&<p>{e.evidenceNotes}</p>}
-      {e.sourceUrls?.map(url=><a key={url} href={url} target="_blank" rel="noreferrer">{url}</a>)}
+      <small>
+        {e.accuracy ?? 'Accuracy unknown'} · {e.verifiedAt ?? 'Verification undated'}
+      </small>
+      {e.conflicts?.map((c, i) => (
+        <p key={i}>Disputed · {c}</p>
+      ))}
+      {e.evidenceNotes && <p>{e.evidenceNotes}</p>}
+      {e.sourceUrls?.map((url) => (
+        <a key={url} href={url} target="_blank" rel="noreferrer">
+          {url}
+        </a>
+      ))}
       <p>{e.license}</p>
       {parent && <p>{parent.name}</p>}
       {e.image && e.status === 'confirmed' && (
         <img loading="lazy" referrerPolicy="no-referrer" src={e.image} alt={e.name} />
       )}
+      {e.objectiveId && <p>{g.entries.get(e.objectiveId)?.name}</p>}
       {e.description && <p>{e.description}</p>}
       {e.character && <p>Character · {e.character}</p>}
       {chapter && (
@@ -215,8 +225,16 @@ function Notes({ id, ...g }: GuideProps & { id: string }) {
         />
         Discovered
       </label>
-      {vehicleKinds.includes(g.entries.get(id)?.kind ?? '') && !g.entries.get(id)?.vehicleId &&
-        <label><input type="checkbox" checked={a.owned ?? false} onChange={e=>edit({owned:e.target.checked})}/>Owned</label>}
+      {vehicleKinds.includes(g.entries.get(id)?.kind ?? '') && !g.entries.get(id)?.vehicleId && (
+        <label>
+          <input
+            type="checkbox"
+            checked={a.owned ?? false}
+            onChange={(e) => edit({ owned: e.target.checked })}
+          />
+          Owned
+        </label>
+      )}
       <textarea
         aria-label="Private notes"
         placeholder="Private notes"
@@ -239,7 +257,20 @@ export function FieldNotes({ id, ...g }: GuideProps & { id: string }) {
       )}
       <Notes id={id} {...g} />
       <small>Marker · {id}</small>
-      <button onClick={()=>{const v=g.journal.visibility??defaults;g.update({visibility:{...v,hidden:setFlag(v.hidden,id,true),shown:setFlag(v.shown,id,false)}})}}>Hide marker</button>
+      <button
+        onClick={() => {
+          const v = g.journal.visibility ?? defaults;
+          g.update({
+            visibility: {
+              ...v,
+              hidden: setFlag(v.hidden, id, true),
+              shown: setFlag(v.shown, id, false),
+            },
+          });
+        }}
+      >
+        Hide marker
+      </button>
     </div>
   );
 }
@@ -256,10 +287,24 @@ function Editor({ center, entries, replace }: GuideProps & { center: GameCoord }
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function apply(raw: string, merge=false,csv=false) {
+  function apply(raw: string, merge = false, csv = false) {
     try {
-      const rows=parseRows(raw,csv)
-      const next=mergeResearch(merge?entries:new Map(),rows,(old,incoming)=>confirm('Conflict for '+old.id+' · '+old.name+' ('+old.status+') → '+incoming.name+' ('+incoming.status+'). OK uses imported record. Cancel keeps local.'))
+      const rows = parseRows(raw, csv);
+      const next = mergeResearch(merge ? entries : new Map(), rows, (old, incoming) =>
+        confirm(
+          'Conflict for ' +
+            old.id +
+            ' · ' +
+            old.name +
+            ' (' +
+            old.status +
+            ') → ' +
+            incoming.name +
+            ' (' +
+            incoming.status +
+            '). OK uses imported record. Cancel keeps local.',
+        ),
+      );
 
       if (
         entries.size &&
@@ -287,8 +332,18 @@ function Editor({ center, entries, replace }: GuideProps & { center: GameCoord }
         Shareable JSON only. Editing reveals all chapters. Import only trusted files, as images may
         load from external sites. Use the separate progress backup below for private notes and pins.
       </p>
-      <details><summary>Research coverage</summary><small>Completeness measures imported records only. Counts require sources, dates and known conditions.</small>
-      {coverage([...entries.values()]).map(row=><p key={row.name}>{row.name} · {row.status} ({row.verified}/{row.count})</p>)}</details>
+      <details>
+        <summary>Research coverage</summary>
+        <small>
+          Completeness measures imported records only. Counts require sources, dates and known
+          conditions.
+        </small>
+        {coverage([...entries.values()]).map((row) => (
+          <p key={row.name}>
+            {row.name} · {row.status} ({row.verified}/{row.count})
+          </p>
+        ))}
+      </details>
       <button onClick={download}>Export gameplay JSON</button>
       <label>
         Import gameplay JSON or CSV · merge by ID
@@ -300,7 +355,7 @@ function Editor({ center, entries, replace }: GuideProps & { center: GameCoord }
             e.target.value = '';
             if (file)
               try {
-                apply(await file.text(),true,file.name.toLowerCase().endsWith('.csv'));
+                apply(await file.text(), true, file.name.toLowerCase().endsWith('.csv'));
               } catch {
                 set('Could not read file.');
               }
@@ -358,8 +413,8 @@ function Editor({ center, entries, replace }: GuideProps & { center: GameCoord }
 
 type Props = GuideProps & {
   manager: Manager;
-  resetSearch:()=>void;
-  travel:GameCoord[];
+  resetSearch: () => void;
+  travel: GameCoord[];
   count: number;
   center: GameCoord;
   query: string;
@@ -370,20 +425,24 @@ export function FieldGuide(g: Props) {
   const shown = [...entries.values()].filter(
     (e) =>
       matches(p, e.id, done, entries) &&
-      display(p,e.id,e) &&
-      [e.name, e.id, categories[e.kind],e.business,e.neighbourhood,e.street,...e.aliases??[]]
+      display(p, e.id, e) &&
+      [
+        e.name,
+        e.id,
+        categories[e.kind],
+        e.business,
+        e.neighbourhood,
+        e.street,
+        ...(e.aliases ?? []),
+      ]
         .join(' ')
         .toLowerCase()
         .includes(g.query.toLowerCase().trim()),
   );
-  const recommended = shown
-    .filter((e) => !done.has(e.id) && availability(p, done, entries, e.id) === 'Now')
-    .sort(
-      (a, b) =>
-        Number(!!b.missable || b.kind === 'missable') -
-          Number(!!a.missable || a.kind === 'missable') ||
-        (a.throughChapter ?? Infinity) - (b.throughChapter ?? Infinity),
-    )
+  const recommendations = recommend(p, done, entries, g.query);
+  const recommended = recommendations
+    .map((r) => entries.get(r.id)!)
+    .filter((e) => shown.includes(e))
     .slice(0, 3);
   function row(e: Entry) {
     return (
@@ -411,8 +470,8 @@ export function FieldGuide(g: Props) {
     <div className="guide">
       <Profile key={g.manager.library.id} {...g} />
       <Playthroughs {...g} />
-      <VisibilityPanel {...g}/>
-      <Nearby key={g.manager.library.id} {...g}/>
+      <VisibilityPanel {...g} />
+      <Nearby key={g.manager.library.id} results={recommendations} {...g} />
       <p>Last mission · {p.mission || 'Unknown'}</p>
       <label>
         Map focus · {g.count} markers
@@ -422,7 +481,9 @@ export function FieldGuide(g: Props) {
           ))}
         </select>
       </label>
-      {p.view === 'In progress' && <small>Hides completed and known future activities.</small>}
+      {p.view === 'In progress' && p.spoilers !== 'off' && (
+        <small>Hides completed and known future activities.</small>
+      )}
       {['Available later', 'All locations'].includes(p.view) && <small>Includes spoilers.</small>}
       {!entries.size && (
         <p>

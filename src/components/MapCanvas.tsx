@@ -469,9 +469,16 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     map.on('click', handleMapClick);
     map.on('contextmenu', handleContextMenu);
 
-    setMapReady(true);
+    // Mobile WebKit can initialise Leaflet before the dynamic viewport has a height.
+    const resize = new ResizeObserver(() => {
+      if (!container.clientWidth || !container.clientHeight) return;
+      map.invalidateSize({animate:false});
+      setMapReady(true);
+    });
+    resize.observe(container);
 
     return () => {
+      resize.disconnect();
       if (cursorRafId !== null) {
         window.cancelAnimationFrame(cursorRafId);
       }

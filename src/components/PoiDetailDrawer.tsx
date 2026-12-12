@@ -179,6 +179,9 @@ export function PoiDetailDrawer({
 
       {/* 滚动情报正文 */}
       <div className="hud-scroll flex-1 space-y-4 overflow-y-auto px-4 py-3.5">
+        <button className="min-h-11 w-full rounded-lg bg-white/10 text-sm" onClick={()=>update({context:{...journal.context,position:landmark.coords}})}>
+          {journal.context?.position?.gx===landmark.coords.gx&&journal.context?.position?.gy===landmark.coords.gy?'Current player location':'Set as player location'}
+        </button>
         <FieldNotes key={landmark.id} id={landmark.id} {...{journal, update, entries, replace, done, toggle}} />
         {/* 键值情报行（无装饰胶囊墙，纯文字分隔） */}
         {!entries.has(landmark.id) && <dl className="divide-y divide-white/[0.08] text-[13px]">

@@ -109,7 +109,7 @@ export function recommend(
         },
       ];
     })
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => Number(!a.location) - Number(!b.location) || b.score - a.score);
   const seen = new Set<string>();
   let left = c.minutes ?? Infinity;
   return options.filter((r) => {

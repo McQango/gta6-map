@@ -1,5 +1,11 @@
-import {defaults,display} from '../visibility'
-import { original as firstRun, transition, personal, type Change, type Library } from '../playthroughs';
+import { defaults, display } from '../visibility';
+import {
+  original as firstRun,
+  transition,
+  personal,
+  type Change,
+  type Library,
+} from '../playthroughs';
 import { readLink, applyLink, linkTargets } from '../utils/mapLinks';
 import { baseline, catalogueKey, markers, readCatalogue, type Catalogue } from '../data/gameplay';
 import { initial, matches, visible, validJournal, type Companion } from '../companion';
@@ -62,12 +68,7 @@ const DEFAULT_OVERLAYS: OverlayOptions = {
   showTileDebug: false,
 };
 
-const VALID_VIEW_MODES: ReadonlySet<TileViewMode> = new Set([
-  'day',
-  'night',
-  'contrast',
-  'custom',
-]);
+const VALID_VIEW_MODES: ReadonlySet<TileViewMode> = new Set(['day', 'night', 'contrast', 'custom']);
 
 const CORE_CATEGORY_SET: ReadonlySet<LandmarkCategory> = new Set(CORE_GAME_CATEGORIES);
 
@@ -104,9 +105,7 @@ function sanitizeCustomPin(raw: unknown): CustomPin | null {
     return null;
   }
   const colorRaw =
-    typeof obj.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(obj.color)
-      ? obj.color
-      : '#ff3b8d';
+    typeof obj.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(obj.color) ? obj.color : '#ff3b8d';
   const noteRaw = typeof obj.note === 'string' ? obj.note.slice(0, 300) : '';
   const createdAtRaw =
     typeof obj.createdAt === 'number' && Number.isFinite(obj.createdAt)
@@ -157,7 +156,8 @@ function sanitizePersistedState(raw: unknown): PersistedUserState | null {
   const rawCustomUrl =
     typeof obj.customTileUrl === 'string' ? obj.customTileUrl.trim().slice(0, 500) : '';
   const customTileUrl =
-    /^https?:\/\//i.test(rawCustomUrl) || (rawCustomUrl.startsWith('/') && !rawCustomUrl.startsWith('//'))
+    /^https?:\/\//i.test(rawCustomUrl) ||
+    (rawCustomUrl.startsWith('/') && !rawCustomUrl.startsWith('//'))
       ? rawCustomUrl
       : '';
 
@@ -252,9 +252,7 @@ function emptyStoredState(): PersistedUserState {
 }
 
 /** null means storage is inaccessible, not that the user cleared progress. */
-export function readStoredState(
-  storage: Pick<Storage, 'getItem'>,
-): PersistedUserState | null {
+export function readStoredState(storage: Pick<Storage, 'getItem'>): PersistedUserState | null {
   try {
     for (const key of [STORAGE_KEY, LEGACY_STORAGE_KEY_V2]) {
       const raw = storage.getItem(key);
@@ -265,12 +263,22 @@ export function readStoredState(
         // Only local storage may carry a library. File imports are always single runs.
         if (state && parsed.library) {
           const library: Library = parsed.library;
-          if (typeof library.id !== 'string' || typeof library.name !== 'string' ||
-              !Array.isArray(library.others) || !library.others.every(run =>
-                typeof run?.id === 'string' && typeof run.name === 'string' &&
-                typeof run.archived === 'boolean' && run.data?.version === 3 &&
-                Array.isArray(run.data.collectedIds) && Array.isArray(run.data.customPins) &&
-                (!run.data.journal || validJournal(run.data.journal)))) return null;
+          if (
+            typeof library.id !== 'string' ||
+            typeof library.name !== 'string' ||
+            !Array.isArray(library.others) ||
+            !library.others.every(
+              (run) =>
+                typeof run?.id === 'string' &&
+                typeof run.name === 'string' &&
+                typeof run.archived === 'boolean' &&
+                run.data?.version === 3 &&
+                Array.isArray(run.data.collectedIds) &&
+                Array.isArray(run.data.customPins) &&
+                (!run.data.journal || validJournal(run.data.journal)),
+            )
+          )
+            return null;
           state.library = library;
         }
         if (state) return state;
@@ -361,7 +369,9 @@ function getInitialSidebarOpen(): boolean {
 }
 
 export function useMapState() {
-  const [link] = useState(() => readLink(typeof window === "undefined" ? "" : window.location.search));
+  const [link] = useState(() =>
+    readLink(typeof window === 'undefined' ? '' : window.location.search),
+  );
   const initialHash = useMemo(() => {
     if (typeof window === 'undefined') return {};
     return decodeMapHash(window.location.hash);
@@ -379,7 +389,7 @@ export function useMapState() {
 
   const [original, setDataset] = useState<LandmarksDataset | null>(null);
   const [catalogue, setCatalogue] = useState(readCatalogue);
-  const entries = useMemo(() => new Map(catalogue.entries.map(e => [e.id, e])), [catalogue]);
+  const entries = useMemo(() => new Map(catalogue.entries.map((e) => [e.id, e])), [catalogue]);
   const replace = (next: Catalogue) => {
     if (JSON.stringify(next) === JSON.stringify(baseline)) localStorage.removeItem(catalogueKey);
     else localStorage.setItem(catalogueKey, JSON.stringify(next));
@@ -396,17 +406,22 @@ export function useMapState() {
   const [reloadToken, setReloadToken] = useState<number>(0);
 
   const [urlLocale, setUrlLocale] = useState<Locale | undefined>(() =>
-    typeof window === 'undefined' ? undefined : parseUrlLocale(window.location.search, window.location.hash),
+    typeof window === 'undefined'
+      ? undefined
+      : parseUrlLocale(window.location.search, window.location.hash),
   );
   const manualLocale = persisted.locale ?? null;
   const [browserLocale, setBrowserLocale] = useState<Locale>(() => detectBrowserLocale());
   const locale: Locale = urlLocale ?? manualLocale ?? browserLocale;
   const localeRef = useRef<Locale>(locale);
   localeRef.current = locale;
-  const handleSetLocale = useCallback((next: Locale) => {
-    setUrlLocale(undefined);
-    editState((latest) => ({ ...latest, locale: next }));
-  }, [editState]);
+  const handleSetLocale = useCallback(
+    (next: Locale) => {
+      setUrlLocale(undefined);
+      editState((latest) => ({ ...latest, locale: next }));
+    },
+    [editState],
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -418,56 +433,105 @@ export function useMapState() {
   const [linkedMode, setLinkedMode] = useState<TileViewMode | undefined>(initialHash.mode);
   const viewMode = linkedMode ?? persisted.viewMode;
   const { customTileUrl, overlays, customPins } = persisted;
-  const setViewMode = useCallback((next: TileViewMode) => {
-    setLinkedMode(undefined);
-    editState((latest) => ({ ...latest, viewMode: next }));
-  }, [editState]);
-  const setCustomTileUrl = useCallback((next: string) => {
-    editState((latest) => ({ ...latest, customTileUrl: next }));
-  }, [editState]);
+  const setViewMode = useCallback(
+    (next: TileViewMode) => {
+      setLinkedMode(undefined);
+      editState((latest) => ({ ...latest, viewMode: next }));
+    },
+    [editState],
+  );
+  const setCustomTileUrl = useCallback(
+    (next: string) => {
+      editState((latest) => ({ ...latest, customTileUrl: next }));
+    },
+    [editState],
+  );
 
   const saved = persisted.journal ?? initial;
-  const [session, setSession] = useState(() => link.active ? applyLink(saved, link) : null);
-  const journal = useMemo(() => session ? { ...saved, visibility:session.visibility, layers: session.layers, muted: session.muted,
-    enterable: session.enterable, chapter: saved.spoilers === 'strict' ? Math.min(link.chapter ?? saved.chapter, saved.chapter) : link.chapter ?? saved.chapter, view: session.view } : saved,
-    [session, saved, link]);
+  const [session, setSession] = useState(() => (link.active ? applyLink(saved, link) : null));
+  const journal = useMemo(
+    () =>
+      session
+        ? {
+            ...saved,
+            visibility: session.visibility,
+            layers: session.layers,
+            muted: session.muted,
+            enterable: session.enterable,
+            chapter:
+              saved.spoilers === 'strict'
+                ? Math.min(link.chapter ?? saved.chapter, saved.chapter)
+                : (link.chapter ?? saved.chapter),
+            view: session.view,
+          }
+        : saved,
+    [session, saved, link],
+  );
 
-  const update = useCallback((patch: Partial<Companion>) => {
-    const { visibility,layers, muted, view, enterable, ...personal } = patch;
-    if (link.active) {
-      setSession(prev => prev && ({ ...prev, layers: layers ?? prev.layers, muted: muted ?? prev.muted,
-        visibility:visibility??prev.visibility, view: view ?? prev.view, enterable: enterable ?? prev.enterable }));
-      if (link.chapter) delete personal.chapter;
-      if (!Object.keys(personal).length) return;
-    }
-    editState(latest => ({ ...latest, journal: { ...(latest.journal ?? initial), ...(link.active ? personal : patch) } }));
-  }, [editState, link]);
+  const update = useCallback(
+    (patch: Partial<Companion>) => {
+      const { visibility, layers, muted, view, enterable, ...personal } = patch;
+      if (link.active) {
+        setSession(
+          (prev) =>
+            prev && {
+              ...prev,
+              layers: layers ?? prev.layers,
+              muted: muted ?? prev.muted,
+              visibility: visibility ?? prev.visibility,
+              view: view ?? prev.view,
+              enterable: enterable ?? prev.enterable,
+            },
+        );
+        if (link.chapter) delete personal.chapter;
+        if (!Object.keys(personal).length) return;
+      }
+      editState((latest) => ({
+        ...latest,
+        journal: { ...(latest.journal ?? initial), ...(link.active ? personal : patch) },
+      }));
+    },
+    [editState, link],
+  );
   const activeCategories = useMemo(() => new Set(journal.layers), [journal.layers]);
-  const setActiveCategories = useCallback((action: React.SetStateAction<Set<LandmarkCategory>>) => {
-    if (link.active) {
-      setSession(prev => prev && ({ ...prev, layers: [...(typeof action === 'function' ? action(new Set(prev.layers)) : action)] }));
-      return;
-    }
-    editState(latest => {
-      const current = latest.journal ?? initial;
-      const layers = typeof action === 'function' ? action(new Set(current.layers)) : action;
-      return { ...latest, journal: { ...current, layers: [...layers] } };
-    });
-  }, [editState, link]);
+  const setActiveCategories = useCallback(
+    (action: React.SetStateAction<Set<LandmarkCategory>>) => {
+      if (link.active) {
+        setSession(
+          (prev) =>
+            prev && {
+              ...prev,
+              layers: [...(typeof action === 'function' ? action(new Set(prev.layers)) : action)],
+            },
+        );
+        return;
+      }
+      editState((latest) => {
+        const current = latest.journal ?? initial;
+        const layers = typeof action === 'function' ? action(new Set(current.layers)) : action;
+        return { ...latest, journal: { ...current, layers: [...layers] } };
+      });
+    },
+    [editState, link],
+  );
   const onlyEnterable = journal.enterable;
   const setOnlyEnterable = (enterable: boolean) => update({ enterable });
   const [searchQuery, setSearchQuery] = useState<string>(link.query);
 
-  const [selectedPoiId, setSelectedPoiId] = useState<string | null>(link.active ? null : initialHash.poi ?? null);
+  const [selectedPoiId, setSelectedPoiId] = useState<string | null>(
+    link.active ? null : (initialHash.poi ?? null),
+  );
   const collectedIds = useMemo(() => {
-    const ids=new Set(persisted.collectedIds)
-    for(const e of entries.values())if(e.objectiveId&&ids.has(e.objectiveId))ids.add(e.id)
-    return ids
-  }, [persisted.collectedIds,entries]);
+    const ids = new Set(persisted.collectedIds);
+    for (const e of entries.values()) if (e.objectiveId && ids.has(e.objectiveId)) ids.add(e.id);
+    return ids;
+  }, [persisted.collectedIds, entries]);
 
   const [toolMode, setToolMode] = useState<ToolMode>('browse');
   const [measurePoints, setMeasurePoints] = useState<GameCoord[]>([]);
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => !link.active && getInitialSidebarOpen());
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(
+    () => !link.active && getInitialSidebarOpen(),
+  );
 
   const [viewport, setViewport] = useState<MapViewport>(initialViewport);
   const hashTimerRef = useRef<number | null>(null);
@@ -547,14 +611,40 @@ export function useMapState() {
     return map;
   }, [dataset]);
 
-  const vis=journal.visibility??defaults
+  const vis = journal.visibility ?? defaults;
   const selectedLandmark = useMemo(() => {
-    if (!selectedPoiId || vis.blank || vis.hidden.includes(selectedPoiId) || !matches(journal,selectedPoiId,collectedIds,entries)) return null;
-    const item=landmarkById.get(selectedPoiId)
-    if(!item)return null
-    if(!display(journal,item.id,entries.get(item.id),item,!!searchQuery.trim(),link.targets.some(t=>t.id===item.id)||initialHash.poi===item.id))return null
-    return item
-  }, [landmarkById,selectedPoiId,journal,collectedIds,entries,vis,link,searchQuery,initialHash]);
+    if (
+      !selectedPoiId ||
+      vis.blank ||
+      vis.hidden.includes(selectedPoiId) ||
+      !matches(journal, selectedPoiId, collectedIds, entries)
+    )
+      return null;
+    const item = landmarkById.get(selectedPoiId);
+    if (!item) return null;
+    if (
+      !display(
+        journal,
+        item.id,
+        entries.get(item.id),
+        item,
+        !!searchQuery.trim(),
+        link.targets.some((t) => t.id === item.id) || initialHash.poi === item.id,
+      )
+    )
+      return null;
+    return item;
+  }, [
+    landmarkById,
+    selectedPoiId,
+    journal,
+    collectedIds,
+    entries,
+    vis,
+    link,
+    searchQuery,
+    initialHash,
+  ]);
 
   /** 不含分类开关的基准筛选集合，供 9+1 分类计数与近距展开使用 */
   const baseFilteredLandmarks = useMemo(() => {
@@ -568,6 +658,8 @@ export function useMapState() {
       if (link.active) {
         const kind = entries.get(item.id)?.kind ?? item.category;
         if (link.disable.includes(kind)) return false;
+        if (link.only && link.query && link.enable.length && !link.enable.includes(kind))
+          return false;
 
         if (link.hide.includes(item.id)) return false;
       }
@@ -580,7 +672,7 @@ export function useMapState() {
     if (selectedPoiId && dataset && !selectedLandmark) {
       setSelectedPoiId(null);
     }
-  }, [dataset,selectedLandmark,selectedPoiId]);
+  }, [dataset, selectedLandmark, selectedPoiId]);
 
   const categoryCounts = useMemo(() => {
     const counts = createEmptyCategoryCounts();
@@ -590,10 +682,32 @@ export function useMapState() {
     return counts;
   }, [baseFilteredLandmarks]);
 
-  const mapPins = useMemo(()=>vis.blank?[]:customPins.filter(pin=>!vis.hidden.includes(pin.id)&&(vis.pins||vis.shown.includes(pin.id))),[vis,customPins]);
-  const points = useMemo(() => vis.blank?[]:linkTargets(link, baseFilteredLandmarks.filter(item=>!vis.hidden.includes(item.id))), [link, baseFilteredLandmarks,vis]);
+  const mapPins = useMemo(
+    () =>
+      vis.blank
+        ? []
+        : customPins.filter(
+            (pin) => !vis.hidden.includes(pin.id) && (vis.pins || vis.shown.includes(pin.id)),
+          ),
+    [vis, customPins],
+  );
+  const points = useMemo(
+    () =>
+      vis.blank || !link.targets.length
+        ? []
+        : linkTargets(
+            link,
+            baseFilteredLandmarks.filter((item) => !vis.hidden.includes(item.id)),
+          ),
+    [link, baseFilteredLandmarks, vis],
+  );
   const filteredLandmarks = useMemo(() => {
-    return baseFilteredLandmarks.filter((item) => !points.some(p => p.id === item.id) && visible(journal, item, !!searchQuery.trim(), entries.get(item.id)));
+    const highlighted = new Set(points.map(point => point.id));
+    return baseFilteredLandmarks.filter(
+      (item) =>
+        !highlighted.has(item.id) &&
+        visible(journal, item, !!searchQuery.trim(), entries.get(item.id)),
+    );
   }, [baseFilteredLandmarks, journal, searchQuery, entries, points]);
 
   const progressStats = useMemo(() => {
@@ -643,26 +757,32 @@ export function useMapState() {
   /* -------------------------------------------------------------------------- */
   /* 状态操作动作                                                                */
   /* -------------------------------------------------------------------------- */
-  const toggleCategory = useCallback((category: LandmarkCategory) => {
-    setActiveCategories((prev) => {
-      const next = new Set(prev);
-      if (next.has(category)) {
-        next.delete(category);
-      } else {
-        next.add(category);
-      }
-      return next;
-    });
-  }, [setActiveCategories]);
+  const toggleCategory = useCallback(
+    (category: LandmarkCategory) => {
+      setActiveCategories((prev) => {
+        const next = new Set(prev);
+        if (next.has(category)) {
+          next.delete(category);
+        } else {
+          next.add(category);
+        }
+        return next;
+      });
+    },
+    [setActiveCategories],
+  );
 
-  const ensureCategoryEnabled = useCallback((category: LandmarkCategory) => {
-    setActiveCategories((prev) => {
-      if (prev.has(category)) return prev;
-      const next = new Set(prev);
-      next.add(category);
-      return next;
-    });
-  }, [setActiveCategories]);
+  const ensureCategoryEnabled = useCallback(
+    (category: LandmarkCategory) => {
+      setActiveCategories((prev) => {
+        if (prev.has(category)) return prev;
+        const next = new Set(prev);
+        next.add(category);
+        return next;
+      });
+    },
+    [setActiveCategories],
+  );
 
   const onToggleWorldBuildings = useCallback(() => {
     setActiveCategories((prev) => {
@@ -690,16 +810,19 @@ export function useMapState() {
     setActiveCategories(new Set());
   }, [setActiveCategories]);
 
-  const toggleCollected = useCallback((landmarkId: string) => {
-    landmarkId=entries.get(landmarkId)?.objectiveId??landmarkId;
-    const collect = !collectedIds.has(landmarkId);
-    editState((latest) => ({
-      ...latest,
-      collectedIds: collect
-        ? [landmarkId, ...latest.collectedIds.filter((id) => id !== landmarkId)].slice(0, 10000)
-        : latest.collectedIds.filter((id) => id !== landmarkId),
-    }));
-  }, [collectedIds, editState, entries]);
+  const toggleCollected = useCallback(
+    (landmarkId: string) => {
+      landmarkId = entries.get(landmarkId)?.objectiveId ?? landmarkId;
+      const collect = !collectedIds.has(landmarkId);
+      editState((latest) => ({
+        ...latest,
+        collectedIds: collect
+          ? [landmarkId, ...latest.collectedIds.filter((id) => id !== landmarkId)].slice(0, 10000)
+          : latest.collectedIds.filter((id) => id !== landmarkId),
+      }));
+    },
+    [collectedIds, editState, entries],
+  );
 
   const updateOverlay = useCallback(
     <K extends keyof OverlayOptions>(key: K, value: OverlayOptions[K]) => {
@@ -713,7 +836,10 @@ export function useMapState() {
   }, [overlays.showMetricGrid, updateOverlay]);
 
   const addCustomPin = useCallback(
-    (input: { title: string; note: string; color: string; coords: GameCoord }, requireSave = false): boolean => {
+    (
+      input: { title: string; note: string; color: string; coords: GameCoord },
+      requireSave = false,
+    ): boolean => {
       const gx = input.coords.gx;
       const gy = input.coords.gy;
       const pin: CustomPin = {
@@ -726,15 +852,37 @@ export function useMapState() {
         coords: { gx, gy },
         createdAt: Date.now(),
       };
-      if (requireSave && getLatest().state.customPins.length >= 500) return false;
-      return editState((latest) => ({ ...latest, customPins: [pin, ...latest.customPins].slice(0, 500) }), requireSave);
+      if (requireSave) {
+        const pins = getLatest().state.customPins;
+        if (
+          pins.some(
+            (p) =>
+              p.title === pin.title &&
+              p.note === pin.note &&
+              p.coords.gx === gx &&
+              p.coords.gy === gy,
+          )
+        )
+          return true;
+        if (pins.length >= 500) return false;
+      }
+      return editState(
+        (latest) => ({ ...latest, customPins: [pin, ...latest.customPins].slice(0, 500) }),
+        requireSave,
+      );
     },
     [locale, editState, getLatest],
   );
 
-  const removeCustomPin = useCallback((pinId: string) => {
-    editState((latest) => ({ ...latest, customPins: latest.customPins.filter((pin) => pin.id !== pinId) }));
-  }, [editState]);
+  const removeCustomPin = useCallback(
+    (pinId: string) => {
+      editState((latest) => ({
+        ...latest,
+        customPins: latest.customPins.filter((pin) => pin.id !== pinId),
+      }));
+    },
+    [editState],
+  );
 
   const addMeasurePoint = useCallback((coord: GameCoord) => {
     setMeasurePoints((prev) => [...prev, { gx: Math.round(coord.gx), gy: Math.round(coord.gy) }]);
@@ -778,21 +926,28 @@ export function useMapState() {
     setSession(link.active ? applyLink(saved, link) : null);
   }, [library.id, link, saved, resetToolMode]);
 
-  const change = useCallback((action: Change) => {
-    const ok = editState(latest => transition(latest, action, entries), true);
-    if (ok && action.type === 'reset') {
-      setSelectedPoiId(null);
-      setSearchQuery(link.query);
-      resetToolMode();
-      const next = getLatest().state.journal ?? initial;
-      setSession(link.active ? applyLink(next, link) : null);
-    }
-    return ok;
-  }, [editState, entries, link, getLatest, resetToolMode]);
+  const change = useCallback(
+    (action: Change) => {
+      const ok = editState((latest) => transition(latest, action, entries), true);
+      if (ok && action.type === 'reset') {
+        setSelectedPoiId(null);
+        setSearchQuery(link.query);
+        resetToolMode();
+        const next = getLatest().state.journal ?? initial;
+        setSession(link.active ? applyLink(next, link) : null);
+      }
+      return ok;
+    },
+    [editState, entries, link, getLatest, resetToolMode],
+  );
 
   const exportProgressJson = useCallback(() => {
     const { state } = getLatest();
-    const payload = { ...personal(state), journal: state.journal ?? initial, playthroughName: (state.library ?? firstRun).name };
+    const payload = {
+      ...personal(state),
+      journal: state.journal ?? initial,
+      playthroughName: (state.library ?? firstRun).name,
+    };
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'application/json;charset=utf-8',
     });
@@ -814,7 +969,14 @@ export function useMapState() {
       }
       const valid = parsed.state;
       const name = JSON.parse(jsonText).playthroughName;
-      const saved = change({type:'import', name: typeof name === 'string' && name.trim() ? name.trim().slice(0,80) : 'Imported playthrough', data:valid});
+      const saved = change({
+        type: 'import',
+        name:
+          typeof name === 'string' && name.trim()
+            ? name.trim().slice(0, 80)
+            : 'Imported playthrough',
+        data: valid,
+      });
       if (!saved) {
         return { ok: false, message: getMessages(locale).state.importSaveError, locale };
       }
@@ -858,9 +1020,15 @@ export function useMapState() {
   );
 
   return {
-    dataset, link, points,
+    dataset,
+    link,
+    points,
     mapPins,
-    mapOverlays:{...overlays,showLabels:!vis.blank&&vis.labels&&(link.labels==='1'||overlays.showLabels)},
+    blankMap: vis.blank,
+    mapOverlays: {
+      ...overlays,
+      showLabels: !vis.blank && vis.labels && (link.labels === '1' || overlays.showLabels),
+    },
     loading,
     error,
     retryLoad,
@@ -886,7 +1054,15 @@ export function useMapState() {
     onlyEnterable,
     setOnlyEnterable,
     manager: { library, change },
-    guide: { linkedChapter: link.chapter, journal, update, entries, replace, done: collectedIds, toggle: toggleCollected },
+    guide: {
+      linkedChapter: link.chapter,
+      journal,
+      update,
+      entries,
+      replace,
+      done: collectedIds,
+      toggle: toggleCollected,
+    },
     searchQuery,
     setSearchQuery,
     selectedPoiId,

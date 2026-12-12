@@ -1,0 +1,8 @@
+# Working on this fork
+
+1. Read REQUIREMENTS.md, ROADMAP.md and relevant integration and research docs at the start of every task. Treat requirements as cumulative. Record explicit changes and the affected requirement IDs.
+2. Inspect the implementation, current dataset, licences and legacy state before editing. Keep the map objective-driven and unobtrusive on iPhone. Preserve imagery, projection, upstream credits, bilingual functionality, custom pins, share links, Pages path and workflow.
+3. Keep shared knowledge and private runs separate. Retain stable IDs across edits. Never commit personal exports, unlicensed assets, credentials or unverified claims presented as facts. Keep fixtures in tests. Do not infer gameplay facts from a building name or player defaults.
+4. Never replace a run during a reset without confirmation and a durable recovery copy. Preserve previous save formats. Validate research and backups before applying changes. Render external text as text. Treat all imports and URLs as untrusted data.
+5. Work in small phases. Add focused regression tests. Run npm ci, npm run typecheck, npm test and VITE_BASE_PATH=/gta6-map/ npm run build. For full Pages parity first run npm run sync:gtadb and npm run build:data. Do not include unrelated generated data drift. Check representative phone layouts, WebKit where available, link isolation, visibility and exports after UI changes.
+6. Before finishing each task review every outstanding requirement, update ROADMAP.md, and document gaps, tests, data provenance and hosting dependencies. Keep CHATGPT_INTEGRATION.md and RESEARCH.md consistent with supported inputs. Use a review branch and PR in McQango/gta6-map. Report limitations before merging and wait for explicit merge authorization.

@@ -123,8 +123,11 @@ export function applyLink(p: Companion, l: LinkView): Companion {
     ...p,
     visibility: {
       ...v,
-      blank: l.blank === '1',
-      exclusive: l.only || v.exclusive,
+      blank:
+        l.blank !== null
+          ? l.blank === '1'
+          : v.blank && !l.targets.length && !l.show.length && !l.enable.length && !l.query,
+      exclusive: (l.only && !l.query) || v.exclusive,
       pins: l.pins !== null ? l.pins === '1' : !l.only && v.pins,
       labels: l.labels !== null ? l.labels === '1' : v.labels,
       shown: [...l.show, ...(l.only ? [] : v.shown)].filter((id) => !l.hide.includes(id)),
@@ -136,8 +139,8 @@ export function applyLink(p: Companion, l: LinkView): Companion {
       disabled: [...l.noSub, ...v.disabled.filter((id) => !l.sub.includes(id))],
     },
     chapter: l.chapter ?? p.chapter,
-    view: l.focus ?? p.view,
-    enterable: false,
+    view: l.focus ?? (l.targets.length || l.enable.length || l.query ? 'In progress' : p.view),
+    enterable: l.preset ? p.enterable : false,
     layers: LANDMARK_CATEGORIES.filter((c) => enabled(c.id, p.layers.includes(c.id))).map(
       (c) => c.id,
     ),

@@ -20,6 +20,7 @@ import { useMapState } from './hooks/useMapState';
 import { getMessages, I18nProvider } from './i18n';
 import type { GameCoord, RealLandmark } from './types/map';
 
+const NO_MEASUREMENTS: GameCoord[] = [];
 const MOBILE_VIEWPORT = '(max-width: 1023.98px)';
 
 function subscribeToViewport(callback: () => void) {
@@ -165,7 +166,7 @@ export function App() {
             collectedIds={state.collectedIds}
             customPins={state.mapPins}
             toolMode={state.toolMode}
-            measurePoints={state.measurePoints}
+            measurePoints={state.blankMap?NO_MEASUREMENTS:state.measurePoints}
             onViewportChange={state.setViewport}
             onCursorMove={setCursorTelemetry}
             onSelectPoi={state.setSelectedPoiId}

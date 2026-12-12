@@ -169,7 +169,9 @@ export async function snapshot({
     );
   ctx.font = '12px sans-serif';
   ctx.textAlign = 'right';
-  text('Map © gtadb.org · CC BY 4.0', width - 8, height - 10);
+  ctx.font = width < 350 ? '9px sans-serif' : '11px sans-serif';
+  text('Annotated · map.gtadb.org', width - 8, height - 21);
+  text('creativecommons.org/licenses/by/4.0/', width - 8, height - 8);
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(Error('PNG encoding failed'))),
