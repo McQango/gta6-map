@@ -1,4 +1,5 @@
-import {display,validPreset,validVisibility,type Visibility,type Preset} from './visibility'
+import { assess, validContext, type Context } from './data/rules';
+import { display, validPreset, validVisibility, type Visibility, type Preset } from './visibility';
 import { categories, type Entry } from './data/gameplay';
 import { CORE_GAME_CATEGORIES } from './data/categories';
 import type { LandmarkCategory, RealLandmark } from './types/map';
@@ -32,8 +33,9 @@ export const blank: Activity = {
   notes: '',
 };
 export interface Companion {
-  visibility?:Visibility
-  presets?:Preset[]
+  context?: Context;
+  visibility?: Visibility;
+  presets?: Preset[];
   spoilers?: 'standard' | 'strict' | 'off';
   chapter: number;
   percent: number;
@@ -70,8 +72,10 @@ export function validJournal(raw: unknown): raw is Companion {
   const p = raw as Companion;
   return (
     (!p.spoilers || ['standard', 'strict', 'off'].includes(p.spoilers)) &&
-    (p.visibility===undefined||validVisibility(p.visibility))&&
-    (p.presets===undefined||Array.isArray(p.presets)&&p.presets.every(s=>validPreset(s,views)))&&
+    (p.visibility === undefined || validVisibility(p.visibility)) &&
+    (p.presets === undefined ||
+      (Array.isArray(p.presets) && p.presets.every((s) => validPreset(s, views)))) &&
+    (p.context === undefined || validContext(p.context)) &&
     count(p.chapter) &&
     p.chapter > 0 &&
     Number.isFinite(p.percent) &&
@@ -115,26 +119,9 @@ export function availability(
 ): string {
   const a = p.records[id],
     e = entries.get(id);
-  if (e?.vehicleId) {
-    const parent = availability(p, done, entries, e.vehicleId);
-    if (parent === 'Later' || parent === 'Past') return parent;
-  }
-  if (
-    a?.stage === 'Available later' ||
-    (a?.chapter ?? 0) > p.chapter ||
-    (e?.fromChapter ?? 0) > p.chapter ||
-    e?.prerequisites?.some((pre) => !done.has(pre))
-  )
-    return 'Later';
-  if (e?.throughChapter && e.throughChapter < p.chapter) return 'Past';
-  if (
-    a?.stage === 'Available now' ||
-    a?.chapter ||
-    e?.fromChapter ||
-    e?.throughChapter ||
-    e?.prerequisites?.length
-  )
-    return 'Now';
+  if (e) return assess(e, p.chapter, p.context ?? {}, done, entries);
+  if (a?.stage === 'Available later' || (a?.chapter ?? 0) > p.chapter) return 'Later';
+  if (a?.stage === 'Available now' || a?.chapter) return 'Now';
   return 'Unknown';
 }
 export function matches(p: Companion, id: string, done: Set<string>, entries: Map<string, Entry>) {
@@ -170,11 +157,11 @@ export function matches(p: Companion, id: string, done: Set<string>, entries: Ma
         e?.kind === 'missable'
       );
     default:
-      return state !== 'Past';
+      return state !== 'Past' && state !== 'Restricted';
   }
 }
 export function visible(p: Companion, item: RealLandmark, searching: boolean, entry?: Entry) {
-  return display(p,item.id,entry,item,searching)
+  return display(p, item.id, entry, item, searching);
 }
 export interface GuideProps extends JournalProps {
   linkedChapter?: number;

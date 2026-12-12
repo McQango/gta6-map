@@ -1,3 +1,4 @@
+import { extraKeys, validResearch, type Research } from './rules';
 import bundled from './gameplay.json';
 import type { GameCoord, RealLandmark } from '../types/map';
 
@@ -17,7 +18,7 @@ export const categories = {
 };
 export const vehicleKinds = ['randy', 'rare', 'unique'];
 export const statuses = ['confirmed', 'community-reported', 'unverified'] as const;
-export interface Entry {
+export interface Entry extends Research {
   id: string;
   name: string;
   kind: keyof typeof categories;
@@ -33,7 +34,7 @@ export interface Entry {
   missable?: boolean;
   source?: string;
   image?: string;
-  subcategory?:string;
+  subcategory?: string;
   vehicleId?: string;
   evidence?: 'sighting' | 'spawn';
 }
@@ -66,17 +67,22 @@ export function parseCatalogue(raw: unknown): Catalogue {
     if (
       !e ||
       !validId(e.id) ||
+      !validResearch(e) ||
       ids.has(e.id) ||
       !string(e.name) ||
       typeof e.kind !== 'string' ||
       !Object.hasOwn(categories, e.kind) ||
       !statuses.includes(e.status) ||
-      Object.keys(e).some((k) => !allowed.includes(k))
+      Object.keys(e).some((k) => !allowed.includes(k) && !extraKeys.includes(k))
     )
       invalid();
     for (const value of [e.description, e.character, e.rewards, e.time, e.source])
       if (value !== undefined && !string(value)) invalid();
-    if(e.subcategory!==undefined&&(!string(e.subcategory)||!/^[-a-z0-9_]{1,60}$/.test(e.subcategory)))invalid()
+    if (
+      e.subcategory !== undefined &&
+      (!string(e.subcategory) || !/^[-a-z0-9_]{1,60}$/.test(e.subcategory))
+    )
+      invalid();
     if (e.status === 'confirmed' && !string(e.source)) invalid();
     if (
       e.image !== undefined &&
@@ -125,7 +131,15 @@ export function parseCatalogue(raw: unknown): Catalogue {
         throw Error('Invalid vehicle link: ' + id);
       check(e.vehicleId);
     }
-    for (const pre of e.prerequisites ?? []) check(pre);
+    if (e.objectiveId) {
+      const parent = ids.get(e.objectiveId);
+      if (!parent || parent.kind !== e.kind || parent.objectiveId || parent.vehicleId)
+        throw Error('Invalid objective link: ' + id);
+      check(e.objectiveId);
+    }
+    for (const next of e.before ?? [])
+      if (next === id || !ids.has(next)) throw Error('Unknown cutoff: ' + next);
+    for (const pre of [...(e.prerequisites ?? []), ...(e.anyOf ?? [])]) check(pre);
     pending.delete(id);
     visited.add(id);
   }
@@ -149,7 +163,9 @@ export function markers(data: Catalogue): RealLandmark[] {
             id: e.id,
             nameEn: e.name,
             nameZh: e.name,
-            rawTitle: e.name,
+            rawTitle: [e.name, e.street, e.business, e.neighbourhood, ...(e.aliases ?? [])]
+              .filter(Boolean)
+              .join(' '),
             isNamed: true,
             isEnterable: false,
             isUnconfirmed: e.status !== 'confirmed',

@@ -1,3 +1,5 @@
+import {describe} from '../data/rules'
+import {coverage,parseRows,mergeResearch} from '../data/research'
 import {VisibilityPanel} from './VisibilityPanel'
 import {defaults,display,setFlag} from '../visibility'
 import { Playthroughs } from './Playthroughs';
@@ -117,6 +119,12 @@ function Info({ entry: e, guide: g }: { entry: Entry; guide: GuideProps }) {
         {categories[e.kind]} · {e.status} {e.evidence} ·{' '}
         {availability(g.journal, g.done, g.entries, e.id)}
       </small>
+      <p>{describe(e)}</p>
+      <small>{e.accuracy??'Accuracy unknown'} · {e.verifiedAt??'Verification undated'}</small>
+      {e.conflicts?.map((c,i)=><p key={i}>Disputed · {c}</p>)}
+      {e.evidenceNotes&&<p>{e.evidenceNotes}</p>}
+      {e.sourceUrls?.map(url=><a key={url} href={url} target="_blank" rel="noreferrer">{url}</a>)}
+      <p>{e.license}</p>
       {parent && <p>{parent.name}</p>}
       {e.image && e.status === 'confirmed' && (
         <img loading="lazy" referrerPolicy="no-referrer" src={e.image} alt={e.name} />
@@ -247,9 +255,11 @@ function Editor({ center, entries, replace }: GuideProps & { center: GameCoord }
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function apply(raw: string) {
+  function apply(raw: string, merge=false,csv=false) {
     try {
-      const next = parseCatalogue(JSON.parse(raw));
+      const rows=parseRows(raw,csv)
+      const next=mergeResearch(merge?entries:new Map(),rows,(old,incoming)=>confirm('Conflict for '+old.id+' · '+old.name+' ('+old.status+') → '+incoming.name+' ('+incoming.status+'). OK uses imported record. Cancel keeps local.'))
+
       if (
         entries.size &&
         !window.confirm(
@@ -276,18 +286,20 @@ function Editor({ center, entries, replace }: GuideProps & { center: GameCoord }
         Shareable JSON only. Editing reveals all chapters. Import only trusted files, as images may
         load from external sites. Use the separate progress backup below for private notes and pins.
       </p>
+      <details><summary>Research coverage</summary><small>Completeness measures imported records only. Counts require sources, dates and known conditions.</small>
+      {coverage([...entries.values()]).map(row=><p key={row.name}>{row.name} · {row.status} ({row.verified}/{row.count})</p>)}</details>
       <button onClick={download}>Export gameplay JSON</button>
       <label>
-        Import gameplay JSON
+        Import gameplay JSON or CSV · merge by ID
         <input
           type="file"
-          accept=".json,application/json"
+          accept=".json,.csv,application/json,text/csv"
           onChange={async (e) => {
             const file = e.target.files?.[0];
             e.target.value = '';
             if (file)
               try {
-                apply(await file.text());
+                apply(await file.text(),true,file.name.toLowerCase().endsWith('.csv'));
               } catch {
                 set('Could not read file.');
               }
@@ -357,7 +369,7 @@ export function FieldGuide(g: Props) {
     (e) =>
       matches(p, e.id, done, entries) &&
       display(p,e.id,e) &&
-      [e.name, e.id, categories[e.kind]]
+      [e.name, e.id, categories[e.kind],e.business,e.neighbourhood,e.street,...e.aliases??[]]
         .join(' ')
         .toLowerCase()
         .includes(g.query.toLowerCase().trim()),

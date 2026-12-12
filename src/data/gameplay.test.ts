@@ -7,7 +7,9 @@ const first: Entry = {
   id: 'g-one',
   kind: 'story',
   name: 'Fixture',
-  status: 'unverified',
+  status: 'confirmed',
+  source: 'Fixture',
+  conditionsKnown: true,
   coords: { gx: -123.25, gy: 49.625 },
   fromChapter: 4,
 };

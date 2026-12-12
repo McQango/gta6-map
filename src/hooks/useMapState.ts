@@ -459,7 +459,11 @@ export function useMapState() {
   const [searchQuery, setSearchQuery] = useState<string>(link.query);
 
   const [selectedPoiId, setSelectedPoiId] = useState<string | null>(link.active ? null : initialHash.poi ?? null);
-  const collectedIds = useMemo(() => new Set(persisted.collectedIds), [persisted.collectedIds]);
+  const collectedIds = useMemo(() => {
+    const ids=new Set(persisted.collectedIds)
+    for(const e of entries.values())if(e.objectiveId&&ids.has(e.objectiveId))ids.add(e.id)
+    return ids
+  }, [persisted.collectedIds,entries]);
 
   const [toolMode, setToolMode] = useState<ToolMode>('browse');
   const [measurePoints, setMeasurePoints] = useState<GameCoord[]>([]);
@@ -687,6 +691,7 @@ export function useMapState() {
   }, [setActiveCategories]);
 
   const toggleCollected = useCallback((landmarkId: string) => {
+    landmarkId=entries.get(landmarkId)?.objectiveId??landmarkId;
     const collect = !collectedIds.has(landmarkId);
     editState((latest) => ({
       ...latest,
@@ -694,7 +699,7 @@ export function useMapState() {
         ? [landmarkId, ...latest.collectedIds.filter((id) => id !== landmarkId)].slice(0, 10000)
         : latest.collectedIds.filter((id) => id !== landmarkId),
     }));
-  }, [collectedIds, editState]);
+  }, [collectedIds, editState, entries]);
 
   const updateOverlay = useCallback(
     <K extends keyof OverlayOptions>(key: K, value: OverlayOptions[K]) => {
