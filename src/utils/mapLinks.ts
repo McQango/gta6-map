@@ -1,3 +1,4 @@
+import { defaults, preset, presets } from '../visibility';
 import { categories } from '../data/gameplay';
 import { LANDMARK_CATEGORIES } from '../data/categories';
 import { topics, views, type Companion } from '../companion';
@@ -5,6 +6,14 @@ import type { GameCoord, RealLandmark } from '../types/map';
 import { ZERO_OFFSET_METERS, MAX_MAP_ZOOM } from './coords';
 
 const controls = [
+  'blank',
+  'show',
+  'hide',
+  'pins',
+  'labels',
+  'sub',
+  'noSub',
+  'preset',
   'preview',
   'highlight',
   'pin',
@@ -82,6 +91,14 @@ export function readLink(search: string) {
     active: controls.some((k) => params.has(k)),
     exit: exit.size ? '?' + exit.toString() : '',
     targets,
+    preset: params.get('preset') ?? '',
+    show: csv('show'),
+    hide: csv('hide'),
+    sub: csv('sub'),
+    noSub: csv('noSub'),
+    blank: params.get('blank'),
+    pins: params.get('pins'),
+    labels: params.get('labels'),
     center:
       coords.length === 2 && coords.every(bounded) ? { gx: coords[0], gy: coords[1] } : undefined,
     zoom: z && Number(z) >= 0 && Number(z) <= MAX_MAP_ZOOM ? Number(z) : undefined,
@@ -95,11 +112,29 @@ export function readLink(search: string) {
 }
 export type LinkView = ReturnType<typeof readLink>;
 export function applyLink(p: Companion, l: LinkView): Companion {
+  const custom = p.presets?.find((s) => s.name === l.preset);
+  if (custom) p = { ...p, ...custom.layout };
+  else if (Object.hasOwn(presets, l.preset)) p = { ...p, ...preset(l.preset) };
+  const v = p.visibility ?? defaults;
   const enabled = (key: string, current: boolean) =>
     !l.disable.includes(key) &&
-    (l.enable.includes(key) || ((!l.only || !l.enable.length) && current));
+    (l.enable.includes(key) || ((!l.only || !!l.preset || !!l.query) && current));
   return {
     ...p,
+    visibility: {
+      ...v,
+      blank: l.blank === '1',
+      exclusive: l.only || v.exclusive,
+      pins: l.pins !== null ? l.pins === '1' : !l.only && v.pins,
+      labels: l.labels !== null ? l.labels === '1' : v.labels,
+      shown: [...l.show, ...(l.only ? [] : v.shown)].filter((id) => !l.hide.includes(id)),
+      hidden: [
+        ...l.hide,
+        ...v.hidden.filter((id) => !l.show.includes(id) && !l.targets.some((t) => t.id === id)),
+      ],
+      enabled: [...l.sub, ...(l.only ? [] : v.enabled)].filter((id) => !l.noSub.includes(id)),
+      disabled: [...l.noSub, ...v.disabled.filter((id) => !l.sub.includes(id))],
+    },
     chapter: l.chapter ?? p.chapter,
     view: l.focus ?? p.view,
     enterable: false,

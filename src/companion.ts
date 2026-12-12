@@ -1,3 +1,4 @@
+import {display,validPreset,validVisibility,type Visibility,type Preset} from './visibility'
 import { categories, type Entry } from './data/gameplay';
 import { CORE_GAME_CATEGORIES } from './data/categories';
 import type { LandmarkCategory, RealLandmark } from './types/map';
@@ -31,6 +32,8 @@ export const blank: Activity = {
   notes: '',
 };
 export interface Companion {
+  visibility?:Visibility
+  presets?:Preset[]
   spoilers?: 'standard' | 'strict' | 'off';
   chapter: number;
   percent: number;
@@ -67,6 +70,8 @@ export function validJournal(raw: unknown): raw is Companion {
   const p = raw as Companion;
   return (
     (!p.spoilers || ['standard', 'strict', 'off'].includes(p.spoilers)) &&
+    (p.visibility===undefined||validVisibility(p.visibility))&&
+    (p.presets===undefined||Array.isArray(p.presets)&&p.presets.every(s=>validPreset(s,views)))&&
     count(p.chapter) &&
     p.chapter > 0 &&
     Number.isFinite(p.percent) &&
@@ -169,11 +174,7 @@ export function matches(p: Companion, id: string, done: Set<string>, entries: Ma
   }
 }
 export function visible(p: Companion, item: RealLandmark, searching: boolean, entry?: Entry) {
-  if (p.view === 'All locations' || p.view === 'Completed') return true;
-  const a = p.records[item.id];
-  const topic = entry ? categories[entry.kind] : a?.topic;
-  if (topic) return !p.muted.includes(topic);
-  return searching || !!a || p.layers.includes(item.category);
+  return display(p,item.id,entry,item,searching)
 }
 export interface GuideProps extends JournalProps {
   linkedChapter?: number;

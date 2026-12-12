@@ -1,3 +1,4 @@
+import {defaults,display} from '../visibility'
 import { original as firstRun, transition, personal, type Change, type Library } from '../playthroughs';
 import { readLink, applyLink, linkTargets } from '../utils/mapLinks';
 import { baseline, catalogueKey, markers, readCatalogue, type Catalogue } from '../data/gameplay';
@@ -427,15 +428,15 @@ export function useMapState() {
 
   const saved = persisted.journal ?? initial;
   const [session, setSession] = useState(() => link.active ? applyLink(saved, link) : null);
-  const journal = useMemo(() => session ? { ...saved, layers: session.layers, muted: session.muted,
+  const journal = useMemo(() => session ? { ...saved, visibility:session.visibility, layers: session.layers, muted: session.muted,
     enterable: session.enterable, chapter: saved.spoilers === 'strict' ? Math.min(link.chapter ?? saved.chapter, saved.chapter) : link.chapter ?? saved.chapter, view: session.view } : saved,
     [session, saved, link]);
 
   const update = useCallback((patch: Partial<Companion>) => {
-    const { layers, muted, view, enterable, ...personal } = patch;
+    const { visibility,layers, muted, view, enterable, ...personal } = patch;
     if (link.active) {
       setSession(prev => prev && ({ ...prev, layers: layers ?? prev.layers, muted: muted ?? prev.muted,
-        view: view ?? prev.view, enterable: enterable ?? prev.enterable }));
+        visibility:visibility??prev.visibility, view: view ?? prev.view, enterable: enterable ?? prev.enterable }));
       if (link.chapter) delete personal.chapter;
       if (!Object.keys(personal).length) return;
     }
@@ -542,10 +543,14 @@ export function useMapState() {
     return map;
   }, [dataset]);
 
+  const vis=journal.visibility??defaults
   const selectedLandmark = useMemo(() => {
-    if (!selectedPoiId || !matches(journal, selectedPoiId, collectedIds, entries)) return null;
-    return landmarkById.get(selectedPoiId) ?? null;
-  }, [landmarkById, selectedPoiId, journal, collectedIds, entries]);
+    if (!selectedPoiId || vis.blank || vis.hidden.includes(selectedPoiId) || !matches(journal,selectedPoiId,collectedIds,entries)) return null;
+    const item=landmarkById.get(selectedPoiId)
+    if(!item)return null
+    if(!display(journal,item.id,entries.get(item.id),item,!!searchQuery.trim(),link.targets.some(t=>t.id===item.id)||initialHash.poi===item.id))return null
+    return item
+  }, [landmarkById,selectedPoiId,journal,collectedIds,entries,vis,link,searchQuery,initialHash]);
 
   /** 不含分类开关的基准筛选集合，供 9+1 分类计数与近距展开使用 */
   const baseFilteredLandmarks = useMemo(() => {
@@ -559,8 +564,8 @@ export function useMapState() {
       if (link.active) {
         const kind = entries.get(item.id)?.kind ?? item.category;
         if (link.disable.includes(kind)) return false;
-        if (link.only && link.targets.length && !link.targets.some(t => t.id === item.id)) return false;
-        if (link.only && !link.targets.length && link.enable.length && !link.enable.includes(kind)) return false;
+
+        if (link.hide.includes(item.id)) return false;
       }
       if (journal.view !== 'All locations' && onlyEnterable && !item.isEnterable) return false;
       return matches(journal, item.id, collectedIds, entries);
@@ -568,10 +573,10 @@ export function useMapState() {
   }, [dataset, searchQuery, onlyEnterable, journal, collectedIds, entries, link]);
 
   useEffect(() => {
-    if (selectedPoiId && !matches(journal, selectedPoiId, collectedIds, entries)) {
+    if (selectedPoiId && dataset && !selectedLandmark) {
       setSelectedPoiId(null);
     }
-  }, [journal, collectedIds, selectedPoiId, entries]);
+  }, [dataset,selectedLandmark,selectedPoiId]);
 
   const categoryCounts = useMemo(() => {
     const counts = createEmptyCategoryCounts();
@@ -581,7 +586,8 @@ export function useMapState() {
     return counts;
   }, [baseFilteredLandmarks]);
 
-  const points = useMemo(() => linkTargets(link, baseFilteredLandmarks), [link, baseFilteredLandmarks]);
+  const mapPins = useMemo(()=>vis.blank?[]:customPins.filter(pin=>!vis.hidden.includes(pin.id)&&(vis.pins||vis.shown.includes(pin.id))),[vis,customPins]);
+  const points = useMemo(() => vis.blank?[]:linkTargets(link, baseFilteredLandmarks.filter(item=>!vis.hidden.includes(item.id))), [link, baseFilteredLandmarks,vis]);
   const filteredLandmarks = useMemo(() => {
     return baseFilteredLandmarks.filter((item) => !points.some(p => p.id === item.id) && visible(journal, item, !!searchQuery.trim(), entries.get(item.id)));
   }, [baseFilteredLandmarks, journal, searchQuery, entries, points]);
@@ -848,6 +854,8 @@ export function useMapState() {
 
   return {
     dataset, link, points,
+    mapPins,
+    mapOverlays:{...overlays,showLabels:!vis.blank&&vis.labels&&(link.labels==='1'||overlays.showLabels)},
     loading,
     error,
     retryLoad,

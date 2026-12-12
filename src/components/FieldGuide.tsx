@@ -1,3 +1,5 @@
+import {VisibilityPanel} from './VisibilityPanel'
+import {defaults,display,setFlag} from '../visibility'
 import { Playthroughs } from './Playthroughs';
 import type { Manager } from '../playthroughs';
 import { useState } from 'react';
@@ -227,6 +229,8 @@ export function FieldNotes({ id, ...g }: GuideProps & { id: string }) {
         <small>Community landmark · gameplay details unverified</small>
       )}
       <Notes id={id} {...g} />
+      <small>Marker · {id}</small>
+      <button onClick={()=>{const v=g.journal.visibility??defaults;g.update({visibility:{...v,hidden:setFlag(v.hidden,id,true),shown:setFlag(v.shown,id,false)}})}}>Hide marker</button>
     </div>
   );
 }
@@ -341,6 +345,7 @@ function Editor({ center, entries, replace }: GuideProps & { center: GameCoord }
 
 type Props = GuideProps & {
   manager: Manager;
+  resetSearch:()=>void;
   count: number;
   center: GameCoord;
   query: string;
@@ -351,9 +356,7 @@ export function FieldGuide(g: Props) {
   const shown = [...entries.values()].filter(
     (e) =>
       matches(p, e.id, done, entries) &&
-      (p.view === 'All locations' ||
-        p.view === 'Completed' ||
-        !p.muted.includes(categories[e.kind])) &&
+      display(p,e.id,e) &&
       [e.name, e.id, categories[e.kind]]
         .join(' ')
         .toLowerCase()
@@ -394,6 +397,7 @@ export function FieldGuide(g: Props) {
     <div className="guide">
       <Profile key={g.manager.library.id} {...g} />
       <Playthroughs {...g} />
+      <VisibilityPanel {...g}/>
       <p>Last mission · {p.mission || 'Unknown'}</p>
       <label>
         Map focus · {g.count} markers

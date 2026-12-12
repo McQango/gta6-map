@@ -194,7 +194,7 @@ export function PinsTabPanel({
                   <MapPin size={16} className="mt-0.5 shrink-0" style={{ color: pin.color }} />
                   <div className="min-w-0">
                     <div className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
-                      {pin.title}
+                      {pin.title} <small>{pin.id}</small>
                     </div>
                     {pin.note && (
                       <p className="mt-0.5 break-words text-[13px] text-[var(--text-secondary)]">

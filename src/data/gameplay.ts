@@ -33,13 +33,14 @@ export interface Entry {
   missable?: boolean;
   source?: string;
   image?: string;
+  subcategory?:string;
   vehicleId?: string;
   evidence?: 'sighting' | 'spawn';
 }
 export type Catalogue = { version: 1; entries: Entry[] };
 export const catalogueKey = 'leonida-gameplay-v1';
 const allowed =
-  'id name kind status coords description character fromChapter throughChapter prerequisites time rewards missable source image vehicleId evidence'.split(
+  'id name kind status coords description character fromChapter throughChapter prerequisites time rewards missable source image subcategory vehicleId evidence'.split(
     ' ',
   );
 const validId = (id: unknown) => typeof id === 'string' && /^g-[a-z0-9_-]{1,64}$/.test(id);
@@ -75,6 +76,7 @@ export function parseCatalogue(raw: unknown): Catalogue {
       invalid();
     for (const value of [e.description, e.character, e.rewards, e.time, e.source])
       if (value !== undefined && !string(value)) invalid();
+    if(e.subcategory!==undefined&&(!string(e.subcategory)||!/^[-a-z0-9_]{1,60}$/.test(e.subcategory)))invalid()
     if (e.status === 'confirmed' && !string(e.source)) invalid();
     if (
       e.image !== undefined &&

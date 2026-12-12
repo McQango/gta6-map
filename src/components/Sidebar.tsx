@@ -442,7 +442,7 @@ export function Sidebar({
                 )}
               </div>
 
-              <FieldGuide manager={manager} {...{linkedChapter, journal, update, entries, replace, done, toggle}} count={filteredLandmarks.length} query={searchQuery} center={viewport}
+              <FieldGuide resetSearch={()=>onSearchChange('')} manager={manager} {...{linkedChapter, journal, update, entries, replace, done, toggle}} count={filteredLandmarks.length} query={searchQuery} center={viewport}
                 locate={(id, coord) => { onSelectLandmarkById(id); onFlyToCoord(coord, 5.5); closeOnMobile(); }} />
               <details className="guide">
                 <summary>{locale === 'zh' ? '可选地图图层' : 'Optional map layers'} · {activeCategories.size}</summary>

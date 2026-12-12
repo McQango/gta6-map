@@ -20,7 +20,6 @@ import { useMapState } from './hooks/useMapState';
 import { getMessages, I18nProvider } from './i18n';
 import type { GameCoord, RealLandmark } from './types/map';
 
-const NO_PINS: never[] = [];
 const MOBILE_VIEWPORT = '(max-width: 1023.98px)';
 
 function subscribeToViewport(callback: () => void) {
@@ -161,10 +160,10 @@ export function App() {
             initialViewport={state.initialViewport}
             viewMode={state.viewMode}
             customTileUrl={state.customTileUrl}
-            overlays={state.overlays}
+            overlays={state.mapOverlays}
             selectedPoiId={state.selectedLandmark?.id ?? null}
             collectedIds={state.collectedIds}
-            customPins={state.link.only ? NO_PINS : state.customPins}
+            customPins={state.mapPins}
             toolMode={state.toolMode}
             measurePoints={state.measurePoints}
             onViewportChange={state.setViewport}
@@ -285,7 +284,7 @@ export function App() {
           <PoiDetailDrawer
             landmark={state.selectedLandmark}
             {...state.guide}
-            allLandmarks={state.baseFilteredLandmarks}
+            allLandmarks={state.filteredLandmarks}
             isCollected={
               state.selectedLandmark ? state.collectedIds.has(state.selectedLandmark.id) : false
             }
