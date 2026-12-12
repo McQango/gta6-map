@@ -1,3 +1,4 @@
+import {Nearby} from './Nearby'
 import {describe} from '../data/rules'
 import {coverage,parseRows,mergeResearch} from '../data/research'
 import {VisibilityPanel} from './VisibilityPanel'
@@ -358,6 +359,7 @@ function Editor({ center, entries, replace }: GuideProps & { center: GameCoord }
 type Props = GuideProps & {
   manager: Manager;
   resetSearch:()=>void;
+  travel:GameCoord[];
   count: number;
   center: GameCoord;
   query: string;
@@ -410,6 +412,7 @@ export function FieldGuide(g: Props) {
       <Profile key={g.manager.library.id} {...g} />
       <Playthroughs {...g} />
       <VisibilityPanel {...g}/>
+      <Nearby key={g.manager.library.id} {...g}/>
       <p>Last mission · {p.mission || 'Unknown'}</p>
       <label>
         Map focus · {g.count} markers

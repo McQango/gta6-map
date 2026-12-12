@@ -252,3 +252,4 @@
 .snapshot p {
   margin-top: 14px;
 }
+.guide .route,.guide>button{display:block;padding:12px 6px;text-align:center;color:var(--accent-teal);font-weight:600}

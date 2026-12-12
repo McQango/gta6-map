@@ -231,6 +231,7 @@ export function App() {
         {/* 左侧 GTA VI 地图图例 / 区域下钻 / 路标档案栏 */}
         <Sidebar
           manager={state.manager}
+          travel={state.measurePoints}
           onSelectLandmarkById={state.setSelectedPoiId}
           open={state.sidebarOpen}
           mobileModal={mobileSidebarOpen}
