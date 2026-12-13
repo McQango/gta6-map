@@ -5,3 +5,7 @@ public/data/gtadb-landmarks-raw.json
 tsconfig.tsbuildinfo
 .DS_Store
 .env.local
+
+# Personal companion exports
+gta6-leonida-progress*.json
+player-profile*.json

@@ -1,0 +1,10 @@
+**
+!package*.json
+!tsconfig.json
+!src/**
+!public/data/landmarks-cn.json
+!mcp/package*.json
+!mcp/*.ts
+!mcp/*.tsx
+!mcp/*.css
+!mcp/tsconfig.json

@@ -1,7 +1,11 @@
+import { SnapshotPanel } from './SnapshotPanel';
+import { snapshot, type Size } from './snapshot';
+import { drawLink, fitLink } from './linkLayer';
+import type { LinkView, linkTargets } from '../utils/mapLinks';
 /**
  * [INPUT]: 依赖 react、leaflet、../i18n（useI18n、getAreaName、getDistrictName、getMessages）、../types/map、../utils/coords、../tiles/GtadbTileLayer、../tiles/GridDebugLayer、../data/landmarksLoader、./mapMarkers 与 ./MapToolOverlays
  * [OUTPUT]: 导出 MapCanvas 组件与 MapCanvasHandle、CursorTelemetry 接口
- * [POS]: 全屏 Leaflet L.CRS.Simple 实景瓦片地图画布核心，提供零抖动连续缩放、增量标记协调、无闪烁视图切换、zh/en 双语区域字标与遥测联动
+ * [POS]: 支持只读嵌入的全屏 Leaflet L.CRS.Simple 实景瓦片地图画布核心，提供零抖动连续缩放、增量标记协调、无闪烁视图切换、zh/en 双语区域字标与遥测联动
  * [PROTOCOL]: 变更时更新此头部，然后检查 GEMINI.md
  */
 
@@ -76,6 +80,11 @@ export interface MapCanvasHandle {
 }
 
 interface MapCanvasProps {
+  readOnly?: boolean;
+  exporting: boolean;
+  closeSnapshot: () => void;
+  link: LinkView;
+  points: ReturnType<typeof linkTargets>;
   dataset: LandmarksDataset | null;
   filteredLandmarks: RealLandmark[];
   initialViewport: MapViewport;
@@ -99,7 +108,7 @@ interface MapCanvasProps {
     note: string;
     color: string;
     coords: GameCoord;
-  }) => void;
+  }, requireSave?: boolean) => boolean;
 }
 
 interface RenderedBlipRecord {
@@ -124,7 +133,7 @@ function computeBlipZIndex(blip: StackedBlip, isSelected: boolean): number {
 
 export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas(
   {
-    dataset,
+    readOnly, exporting, closeSnapshot, link, points, dataset,
     filteredLandmarks,
     initialViewport,
     viewMode,
@@ -162,6 +171,16 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
   const [pendingPinCoord, setPendingPinCoord] = useState<GameCoord | null>(null);
   const [overflowCount, setOverflowCount] = useState<number | null>(null);
   const [mapReady, setMapReady] = useState<boolean>(false);
+  const [positioned, setPositioned] = useState(false);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!mapReady || !map || !dataset || !link.active) return;
+    if (!positioned) {
+      fitLink(map, link, points, filteredLandmarks);
+      setPositioned(true);
+    }
+    return drawLink(map, points, onSelectPoi, pin => onSaveCustomPin(pin, true));
+  }, [positioned, mapReady, dataset, link, points, filteredLandmarks, onSelectPoi, onSaveCustomPin]);
 
   /* 保持最新回调与状态给 Leaflet 原生事件监听器 */
   const latestRef = useRef({
@@ -254,7 +273,10 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
       );
       const existing = rendered.get(id);
 
-      if (existing) {
+      // Catalogue edits retain IDs but may change the marker coordinates and tooltip.
+      if (existing && existing.blip.landmark !== landmark) {
+        layer.removeLayer(existing.marker);
+      } else if (existing) {
         existing.blip = blip;
         if (existing.signature !== nextSignature) {
           existing.marker.setIcon(
@@ -446,11 +468,18 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     map.on('zoom', handleZoomProgress);
     map.on('moveend', handleMoveEnd);
     map.on('click', handleMapClick);
-    map.on('contextmenu', handleContextMenu);
+    if (!readOnly) map.on('contextmenu', handleContextMenu);
 
-    setMapReady(true);
+    // Mobile WebKit can initialise Leaflet before the dynamic viewport has a height.
+    const resize = new ResizeObserver(() => {
+      if (!container.clientWidth || !container.clientHeight) return;
+      map.invalidateSize({animate:false});
+      setMapReady(true);
+    });
+    resize.observe(container);
 
     return () => {
+      resize.disconnect();
       if (cursorRafId !== null) {
         window.cancelAnimationFrame(cursorRafId);
       }
@@ -689,6 +718,14 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     [],
   );
 
+  const renderSnapshot = useCallback((size: Size) => {
+    const map = mapRef.current!;
+    const items = size === 'full' ? filteredLandmarks :
+      Array.from(renderedMarkersRef.current.values(), record => record.blip.landmark);
+    return snapshot({map, size, items, pins: customPins, points, dataset: dataset!,
+      labels: overlays.showLabels, locale, mode: viewMode, selected: selectedPoiId});
+  }, [filteredLandmarks, customPins, points, dataset, overlays.showLabels, locale, viewMode, selectedPoiId]);
+
   const handleSavePin = useCallback(
     (input: { title: string; note: string; color: string; coords: GameCoord }) => {
       onSaveCustomPin(input);
@@ -708,6 +745,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
         role="application"
         aria-label={t.meta.pageTitle}
       />
+      {exporting && (!link.active || positioned) && mapReady && dataset && <SnapshotPanel render={renderSnapshot} close={closeSnapshot} />}
       <MapToolOverlays
         toolMode={toolMode}
         measurePoints={measurePoints}

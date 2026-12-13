@@ -9,7 +9,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Car, Flag, Plane, Ruler, Trash2, Undo2, X } from 'lucide-react';
 import { formatTravelDuration, useI18n } from '../i18n';
 import type { GameCoord, ToolMode } from '../types/map';
-import { formatMeters, gameDistanceMeters } from '../utils/coords';
+import { formatMeters, gameDistanceMeters, ZERO_OFFSET_METERS } from '../utils/coords';
 import { CUSTOM_PIN_COLORS } from './gtaBlipIcons';
 
 interface MapToolOverlaysProps {
@@ -77,16 +77,18 @@ export function MapToolOverlays({
     lastSegmentMeters = seg;
   }
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!pendingPinCoord) return;
+    const form = new FormData(event.currentTarget);
+    const coords = { gx: Number(form.get('gx')), gy: Number(form.get('gy')) };
     onSavePendingPin({
       title:
         title.trim() ||
-        t.overlays.pinModal.defaultTitle(pendingPinCoord.gx, pendingPinCoord.gy),
+        t.overlays.pinModal.defaultTitle(coords.gx, coords.gy),
       note: note.trim(),
       color,
-      coords: pendingPinCoord,
+      coords,
     });
     setTitle('');
     setNote('');
@@ -241,7 +243,7 @@ export function MapToolOverlays({
         >
           <form
             onSubmit={handleSubmit}
-            className="hud-panel w-full max-w-[380px] overflow-hidden rounded-xl text-[14px]"
+            className="hud-panel w-full max-w-[380px] max-h-[90dvh] overflow-y-auto rounded-xl text-[14px]"
           >
             <div className="gta-accent-bar" aria-hidden="true" />
 
@@ -261,11 +263,15 @@ export function MapToolOverlays({
                 </button>
               </div>
 
-              <div className="mt-2.5 flex items-center justify-between border-y border-white/10 py-2 text-[13px]">
-                <span className="text-[var(--text-muted)]">{t.footer.coordinates}</span>
-                <span className="tabular font-semibold text-[var(--text-primary)]">
-                  X {pendingPinCoord.gx} · Y {pendingPinCoord.gy}
-                </span>
+              <div className="mt-2 grid grid-cols-2 gap-3">
+                {(['gx', 'gy'] as const).map(axis => (
+                  <label key={axis}>
+                    {axis === 'gx' ? 'X' : 'Y'}
+                    <input name={axis} type="number" min={-ZERO_OFFSET_METERS} max={ZERO_OFFSET_METERS}
+                      step="any" required defaultValue={pendingPinCoord[axis]}
+                      className="block w-full rounded-lg bg-white/10 p-2 text-base" />
+                  </label>
+                ))}
               </div>
 
               <label className="mt-3 block">

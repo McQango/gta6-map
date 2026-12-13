@@ -2,12 +2,25 @@
 
 [English](./README.md) · [简体中文](./README.zh-CN.md)
 
+## Personal gameplay companion
+
+Tap the chapter badge, then **My playthrough** to manage runs. **Chapter** edits the player-reported starting values. Use **Map views & presets** to focus on an objective. Ordinary layers start hidden. Search a community place, open its marker and use **Personal notes & tracking** to tag it. **Gameplay data** imports shared research. **Nearby & route** sets a game position and checks conditions. Use the camera in **Tools** for PNGs.
+
+The shared gameplay catalogue starts empty. No mission, reward or spawn was inferred from the upstream location list. The original player values appear as defaults in this public fork. Subsequent edits are stored in the browser. Export both personal and gameplay JSON before clearing site data. Backups and archives share the browser storage quota. Personal exports include custom tile URLs, so keep credentials out of them.
+
+- [Requirements](REQUIREMENTS.md) and [delivery status](ROADMAP.md)
+- [Research format and validation](RESEARCH.md)
+- [ChatGPT links, profile export, map snapshots and optional PNG service](CHATGPT_INTEGRATION.md)
+- [Account sync feasibility](SYNC_RESEARCH.md)
+
+This fork retains the map and credits of [NoManPlay/gta6-map](https://github.com/NoManPlay/gta6-map). The original bilingual interface remains available. New companion controls currently use English.
+
 ## Overview
 
 `gta6-map` is an unofficial bilingual interactive map for the state of Leonida in Grand Theft Auto VI. It renders community-sourced Z0-Z6 raster tiles and landmarks from gtadb.org. The map sidebar shows the total in the loaded dataset, before any filters; the number may change as the upstream dataset is refreshed.
 
-- **Live Demo**: [https://nomanplay.github.io/gta6-map/](https://nomanplay.github.io/gta6-map/)
-- **Repository**: [NoManPlay/gta6-map](https://github.com/NoManPlay/gta6-map)
+- **Live Demo**: [https://mcqango.github.io/gta6-map/](https://mcqango.github.io/gta6-map/)
+- **Repository**: [McQango/gta6-map](https://github.com/McQango/gta6-map)
 
 ## Features
 
@@ -121,3 +134,7 @@ npm run typecheck && npm test
 - **Source Code & Documentation**: Licensed under the [MIT License](./LICENSE).
 - **Map Tiles & Raw Landmark Data**: Files under `public/tiles/` and `public/data/` are sourced from [gtadb.org](https://map.gtadb.org) and licensed under **Creative Commons Attribution 4.0 International (CC BY 4.0)** (`gtadb.org and all contributors`). See [public/tiles/LICENSE-DATA.txt](./public/tiles/LICENSE-DATA.txt) for full terms.
 - **Disclaimer**: This is an unofficial, community-maintained open-source project and is not affiliated with, endorsed by, or sponsored by Rockstar Games or Take-Two Interactive. Grand Theft Auto, GTA VI, Vice City, and Leonida are trademarks of their respective owners.
+
+## Companion regression checks
+
+Run `npm run typecheck`, `npm test` and the [production build and local preview](CHATGPT_INTEGRATION.md#pngs-and-hosting). With the Python preview environment active, install test browsers with `python -m playwright install chromium webkit`, then run `python preview/mobile_smoke.py chromium` and `python preview/mobile_smoke.py webkit`. Both use disposable browser contexts and the production subpath. They cover URL isolation, numbered stops, PNG dimensions, saving a temporary pin, switching runs, backup recovery and a blank preset.

@@ -1,0 +1,255 @@
+.guide {
+  padding: 8px 16px;
+  color: var(--text-primary);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.guide details {
+  border-top: 1px solid #ffffff18;
+  margin-top: 6px;
+}
+.guide summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 8px;
+  font-weight: 600;
+}
+.guide summary::-webkit-details-marker {
+  display: none;
+}
+.guide summary::after {
+  content: '›';
+  margin-left: auto;
+  font-size: 22px;
+  color: var(--accent-teal);
+}
+.guide[open] > summary::after,
+.guide details[open] > summary::after {
+  transform: rotate(90deg);
+}
+.guide .profile {
+  border: 0;
+  background: linear-gradient(110deg, #12353d, #20213b);
+  padding: 0 12px;
+  border-radius: 10px;
+  margin: 4px 0;
+}
+.guide strong,
+.guide h4,
+.guide summary svg {
+  color: var(--accent-teal);
+}
+.guide progress {
+  width: 100%;
+  accent-color: var(--accent-teal);
+  height: 7px;
+}
+.guide p,
+.guide small,
+.guide output {
+  display: block;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  margin: 6px 0 10px;
+}
+.guide output {
+  color: var(--accent-teal);
+}
+.guide h4 {
+  margin-top: 14px;
+  font-weight: 600;
+}
+.guide label {
+  display: block;
+  padding: 6px 0;
+}
+.guide label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+}
+.guide input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent-teal);
+}
+.guide :is(select, textarea, input:not([type='checkbox'])),
+.guide > button,
+.guide details button {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: #121d2d;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+  color: white;
+  min-height: 44px;
+  padding: 8px;
+  margin: 5px 0;
+  font-size: 16px;
+  user-select: text;
+}
+.guide details button {
+  font-size: 14px;
+  font-weight: 600;
+  background: #ffffff0c;
+}
+.guide button.primary {
+  background: var(--accent-teal);
+  color: #10202a;
+}
+.guide .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.guide .pair label {
+  min-width: 0;
+}
+.guide .intel {
+  border-left: 2px solid var(--accent-teal);
+  padding-left: 10px;
+}
+.guide img {
+  max-height: 170px;
+  object-fit: contain;
+}
+@media (max-width: 1023px) {
+  aside input[type='text'],
+  aside input[type='search'] {
+    font-size: 16px;
+  }
+  aside.hud-panel {
+    bottom: max(12px, env(safe-area-inset-bottom));
+    top: max(12px, env(safe-area-inset-top));
+  }
+}
+@media (max-width: 1023px) {
+  .map-tools[data-expanded='false'] > div {
+    display: none;
+  }
+  .map-tools > div:not(.absolute) {
+    height: auto;
+  }
+  .map-tools > div:not(.absolute) :is(button, a) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .map-tools > div.absolute {
+    max-height: calc(100dvh - 200px);
+    overflow-y: auto;
+  }
+}
+.linked-target {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 3px solid white;
+  background: #006e74;
+  color: white;
+  font: bold 18px system-ui;
+  border-radius: 50%;
+  box-shadow: 0 2px 12px #0009;
+}
+.linked-target.temporary {
+  background: #ffbf64;
+  color: #1b2034;
+  border-style: dashed;
+  border-radius: 12px;
+}
+.link-card {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  max-width: 215px;
+}
+.link-card button {
+  background: #0b6570;
+  color: white;
+  border-radius: 8px;
+  min-height: 44px;
+  width: 100%;
+  padding: 6px 14px;
+}
+.link-exit {
+  position: fixed;
+  z-index: 535;
+  bottom: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  white-space: nowrap;
+  padding: 0 16px;
+  border-radius: 24px;
+  font-size: 14px;
+}
+.snapshot {
+  margin: auto;
+  padding: 16px;
+  border-radius: 16px;
+  width: min(94vw, 620px);
+  max-height: 94dvh;
+  background: #111a2a;
+  color: white;
+  font-size: 14px;
+}
+.snapshot::backdrop {
+  background: #020912bf;
+}
+.snapshot header,
+.snapshot nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.snapshot header {
+  font-weight: 600;
+  font-size: 18px;
+}
+.snapshot button,
+.snapshot a {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 8px;
+}
+.snapshot header button {
+  font-size: 26px;
+}
+.snapshot nav button {
+  flex: 1;
+  background: #263348;
+}
+.snapshot nav button[aria-pressed='true'],
+.snapshot a {
+  background: #61e4d8;
+  color: #10202a;
+  font-weight: 600;
+}
+.snapshot img {
+  width: 100%;
+  max-height: 52dvh;
+  object-fit: contain;
+  user-select: auto;
+  -webkit-touch-callout: default;
+}
+.snapshot a {
+  display: grid;
+  place-items: center;
+  margin: 10px 0;
+}
+.snapshot small {
+  font-size: 13px;
+  color: #bccada;
+}
+.snapshot img,
+.snapshot p {
+  margin-top: 14px;
+}
+.guide .route,.guide>button{display:block;padding:12px 6px;text-align:center;color:var(--accent-teal);font-weight:600}

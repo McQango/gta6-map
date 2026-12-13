@@ -1,3 +1,6 @@
+import type { Manager } from '../playthroughs';
+import { FieldGuide } from './FieldGuide';
+import type { GuideProps } from '../companion';
 /**
  * [INPUT]: 依赖 react、lucide-react、../types/map、../utils/coords、../data/categories、../data/landmarksLoader、../i18n、./gtaBlipIcons、./SidebarTabs 与 ../hooks/useMapState 的类型契约
  * [OUTPUT]: 导出 Sidebar 组件，提供双语 GTA VI 暂停菜单风格的 344px 地图图例工作台（含按当前视口近距展开 5 处地点，并组合 AreasTabPanel 与 PinsTabPanel）
@@ -38,7 +41,9 @@ import { AreasTabPanel, PinsTabPanel } from './SidebarTabs';
 
 type SidebarTab = 'legend' | 'areas' | 'pins';
 
-interface SidebarProps {
+interface SidebarProps extends GuideProps {
+  manager: Manager;
+  travel: GameCoord[];
   open: boolean;
   mobileModal: boolean;
   returnFocusRef: RefObject<HTMLElement | null>;
@@ -54,8 +59,7 @@ interface SidebarProps {
   focusSearchNonce?: number;
   onlyEnterable: boolean;
   onOnlyEnterableChange: (v: boolean) => void;
-  hideCollected: boolean;
-  onHideCollectedChange: (v: boolean) => void;
+
   showWorldBuildings: boolean;
   onToggleWorldBuildings: () => void;
   activeCategories: Set<LandmarkCategory>;
@@ -79,6 +83,7 @@ interface SidebarProps {
   onStartPinTool: () => void;
   onRemoveCustomPin: (id: string) => void;
   onFlyToCoord: (coord: GameCoord, zoom?: number) => void;
+  onSelectLandmarkById: (id: string) => void;
   onSelectLandmark: (landmark: RealLandmark) => void;
   onExportJson: () => void;
   onImportJson: (jsonText: string) => ImportResult;
@@ -134,8 +139,7 @@ export function Sidebar({
   focusSearchNonce = 0,
   onlyEnterable,
   onOnlyEnterableChange,
-  hideCollected,
-  onHideCollectedChange,
+  travel, manager, linkedChapter, journal, update, entries, replace, done, toggle,
   showWorldBuildings,
   onToggleWorldBuildings,
   activeCategories,
@@ -149,6 +153,7 @@ export function Sidebar({
   onStartPinTool,
   onRemoveCustomPin,
   onFlyToCoord,
+  onSelectLandmarkById,
   onSelectLandmark,
   onExportJson,
   onImportJson,
@@ -257,12 +262,12 @@ export function Sidebar({
           type="button"
           ref={openerRef}
           onClick={() => onToggleOpen(true)}
-          className="hud-panel hud-transition fixed left-3 top-3 z-[520] flex h-10 items-center gap-2 rounded-xl px-3 text-[14px] font-semibold text-[var(--text-primary)] hover:border-white/30"
+          className="hud-panel hud-transition fixed left-3 top-3 z-[520] flex h-11 items-center gap-2 rounded-xl px-3 text-[14px] font-semibold text-[var(--text-primary)] hover:border-white/30"
           aria-label={t.brand.openSidebarAria}
           title={t.brand.openSidebarButton}
         >
           <PanelLeftOpen size={17} className="shrink-0 text-[var(--accent-primary)]" />
-          <span className="font-display text-[18px] font-bold tracking-tight">LEONIDA</span>
+          <span className="font-display text-[18px] font-bold tracking-tight">Ch. {journal.chapter} · {journal.percent}%</span>
         </button>
       )}
 
@@ -438,6 +443,10 @@ export function Sidebar({
                 )}
               </div>
 
+              <FieldGuide travel={travel} resetSearch={()=>onSearchChange('')} manager={manager} {...{linkedChapter, journal, update, entries, replace, done, toggle}} count={filteredLandmarks.length} query={searchQuery} center={viewport}
+                locate={(id, coord) => { onSelectLandmarkById(id); onFlyToCoord(coord, 5.5); closeOnMobile(); }} />
+              <details className="guide">
+                <summary>{locale === 'zh' ? '可选地图图层' : 'Optional map layers'} · {activeCategories.size}</summary>
               {/* 精简行内显示开关 */}
               <div className="space-y-2.5 px-4 py-3 text-[13px]">
                 <div className="flex items-center justify-between gap-2">
@@ -452,18 +461,6 @@ export function Sidebar({
                     onChange={() => onOnlyEnterableChange(!onlyEnterable)}
                     accentVar="var(--accent-teal)"
                     ariaLabel={t.sidebar.filters.onlyEnterableAria}
-                  />
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--text-primary)]">
-                    {t.sidebar.filters.hideCollected}
-                  </span>
-                  <ToggleSwitch
-                    checked={hideCollected}
-                    onChange={() => onHideCollectedChange(!hideCollected)}
-                    accentVar="var(--accent-primary)"
-                    ariaLabel={t.sidebar.filters.hideCollectedAria}
                   />
                 </div>
 
@@ -579,7 +576,7 @@ export function Sidebar({
                                       <button
                                         type="button"
                                         onClick={() => {
-                                          onEnsureCategoryEnabled(item.category);
+                                          if (!searchQuery.trim()) onEnsureCategoryEnabled(item.category);
                                           onSelectLandmark(item);
                                           onFlyToCoord(item.coords, 5.5);
                                           closeOnMobile();
@@ -616,6 +613,7 @@ export function Sidebar({
                 </div>
               </div>
 
+              </details>
               {/* 底部紧凑探索进度与 JSON 存档 */}
               <div className="space-y-3 px-4 py-3">
                 <div>
@@ -639,6 +637,7 @@ export function Sidebar({
                   </div>
                 </div>
 
+                <h4 className="text-sm font-semibold">{locale === 'zh' ? '个人存档' : 'Personal progress backup'}</h4>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"

@@ -6,12 +6,13 @@
  */
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Check, Flag, Layers, Ruler } from 'lucide-react';
+import { Camera, Check, Flag, Layers, Ruler } from 'lucide-react';
 import { useI18n } from '../i18n';
 import { isSafeTileUrlTemplate } from '../tiles/GtadbTileLayer';
 import type { OverlayOptions, TileViewMode, ToolMode } from '../types/map';
 
 interface MapControlsBarProps {
+  onSnapshot: () => void;
   viewMode: TileViewMode;
   onViewModeChange: (mode: TileViewMode) => void;
   customTileUrl: string;
@@ -34,7 +35,7 @@ const ZH_SHORT_VIEW_LABELS: Record<Exclude<TileViewMode, 'custom'>, string> = {
   contrast: '对比',
 };
 
-const GITHUB_REPO_URL = 'https://github.com/NoManPlay/gta6-map';
+const GITHUB_REPO_URL = 'https://github.com/McQango/gta6-map';
 
 export function MapControlsBar({
   viewMode,
@@ -44,9 +45,10 @@ export function MapControlsBar({
   overlays,
   onOverlayChange,
   toolMode,
-  onToolModeChange,
+  onSnapshot, onToolModeChange,
 }: MapControlsBarProps) {
   const { locale, t, toggleLocale } = useI18n();
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [draftUrl, setDraftUrl] = useState(customTileUrl);
   const [urlSaved, setUrlSaved] = useState(false);
@@ -109,8 +111,14 @@ export function MapControlsBar({
   return (
     <div
       ref={containerRef}
-      className="fixed left-3 right-3 top-16 z-[530] flex flex-wrap items-center justify-end gap-1.5 sm:left-auto sm:top-3 sm:flex-nowrap sm:gap-2"
+      className="map-tools fixed right-3 top-3 z-[530] flex flex-col items-end gap-2 lg:flex-row"
+      data-expanded={toolsOpen}
     >
+      <button type="button" aria-expanded={toolsOpen}
+        className="hud-panel flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold lg:hidden"
+        onClick={() => { setToolsOpen(!toolsOpen); setPopoverOpen(false); }}>
+        <Layers size={17} />{locale === 'zh' ? '工具' : 'Tools'}
+      </button>
       {/* 底图视图模式分段条 */}
       <div
         className="hud-panel flex h-10 shrink-0 items-center gap-0.5 rounded-xl p-1"
@@ -142,9 +150,14 @@ export function MapControlsBar({
 
       {/* 工具、图层与双语切换按钮组 */}
       <div className="hud-panel flex h-10 shrink-0 items-center gap-0.5 rounded-xl p-1">
+        <button type="button" aria-label="Export PNG" title="Export PNG"
+          className="flex h-8 w-8 items-center justify-center"
+          onClick={() => { setToolsOpen(false); setPopoverOpen(false); onSnapshot(); }}>
+          <Camera size={17} />
+        </button>
         <button
           type="button"
-          onClick={() => onToolModeChange('measure')}
+          onClick={() => { onToolModeChange('measure'); setToolsOpen(false); setPopoverOpen(false); }}
           className={`hud-transition inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium whitespace-nowrap sm:px-2.5 ${
             toolMode === 'measure'
               ? 'bg-[var(--accent-amber)]/20 text-[var(--accent-amber)]'
@@ -160,7 +173,7 @@ export function MapControlsBar({
 
         <button
           type="button"
-          onClick={() => onToolModeChange('pin')}
+          onClick={() => { onToolModeChange('pin'); setToolsOpen(false); setPopoverOpen(false); }}
           className={`hud-transition inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2 text-[13px] font-medium whitespace-nowrap sm:px-2.5 ${
             toolMode === 'pin'
               ? 'bg-[var(--surface-active)] text-[var(--accent-primary)]'

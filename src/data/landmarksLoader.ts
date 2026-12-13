@@ -75,7 +75,7 @@ export function searchLandmarks(
     const realAddr = (lm.realWorldAddress ?? '').toLowerCase();
     const idLower = lm.id.toLowerCase();
 
-    const combined = `${nameZh} ${nameEn} ${districtZh} ${districtEn} ${areaZh} ${areaEn} ${realAddr} ${idLower}`;
+    const combined = `${lm.rawTitle?.toLowerCase()??""} ${nameZh} ${nameEn} ${districtZh} ${districtEn} ${areaZh} ${areaEn} ${realAddr} ${idLower}`;
 
     let matchedAll = true;
     for (const token of tokens) {
