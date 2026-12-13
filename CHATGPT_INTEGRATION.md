@@ -89,3 +89,7 @@ curl -f 'http://127.0.0.1:8787/map.png?stop=L1,L2&only=1&preview=view' -o route.
 ```
 
 For ChatGPT or another external client, an operator must host the renderer on a reachable HTTPS origin. Replace the Pages origin and path with that operator’s /map.png endpoint and keep the same query. No public endpoint has been provisioned. The reference worker uses a fixed local production build, bundled tiles, a fresh browser context and a 960 × 640 viewport. It does not read player storage or imported local-only records. Use temporary coordinate points for a portable annotation if the recipient consents. The worker is a local prototype. Production needs a hardened HTTP gateway, rate and concurrency limits, timeouts, an isolated browser process, health checks and budget for compute, tile storage and traffic. Never accept a caller-supplied page origin. Limit requests to 8192 bytes. Do not expose the Vite preview server directly.
+
+## Native ChatGPT view
+
+See [private plugin setup](CHATGPT_SETUP.md) and [architecture](ARCHITECTURE.md). Resolve names with search_locations before passing IDs to show_map. For example, use `{"ids":["L527","L914"],"route":true}` to number the prison and tower. Send the same arguments to export_map_snapshot to open a PNG preview in the widget. Use the structured website URL as a fallback. Tool results never grant access to website storage.

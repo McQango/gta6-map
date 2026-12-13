@@ -5,7 +5,7 @@ import type { LinkView, linkTargets } from '../utils/mapLinks';
 /**
  * [INPUT]: 依赖 react、leaflet、../i18n（useI18n、getAreaName、getDistrictName、getMessages）、../types/map、../utils/coords、../tiles/GtadbTileLayer、../tiles/GridDebugLayer、../data/landmarksLoader、./mapMarkers 与 ./MapToolOverlays
  * [OUTPUT]: 导出 MapCanvas 组件与 MapCanvasHandle、CursorTelemetry 接口
- * [POS]: 全屏 Leaflet L.CRS.Simple 实景瓦片地图画布核心，提供零抖动连续缩放、增量标记协调、无闪烁视图切换、zh/en 双语区域字标与遥测联动
+ * [POS]: 支持只读嵌入的全屏 Leaflet L.CRS.Simple 实景瓦片地图画布核心，提供零抖动连续缩放、增量标记协调、无闪烁视图切换、zh/en 双语区域字标与遥测联动
  * [PROTOCOL]: 变更时更新此头部，然后检查 GEMINI.md
  */
 
@@ -80,6 +80,7 @@ export interface MapCanvasHandle {
 }
 
 interface MapCanvasProps {
+  readOnly?: boolean;
   exporting: boolean;
   closeSnapshot: () => void;
   link: LinkView;
@@ -132,7 +133,7 @@ function computeBlipZIndex(blip: StackedBlip, isSelected: boolean): number {
 
 export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function MapCanvas(
   {
-    exporting, closeSnapshot, link, points, dataset,
+    readOnly, exporting, closeSnapshot, link, points, dataset,
     filteredLandmarks,
     initialViewport,
     viewMode,
@@ -467,7 +468,7 @@ export const MapCanvas = forwardRef<MapCanvasHandle, MapCanvasProps>(function Ma
     map.on('zoom', handleZoomProgress);
     map.on('moveend', handleMoveEnd);
     map.on('click', handleMapClick);
-    map.on('contextmenu', handleContextMenu);
+    if (!readOnly) map.on('contextmenu', handleContextMenu);
 
     // Mobile WebKit can initialise Leaflet before the dynamic viewport has a height.
     const resize = new ResizeObserver(() => {
